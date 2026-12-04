@@ -237,7 +237,7 @@ void YouTubeEngine::onPlayerFinished()
             emit resolvedAdaptive(videoId, title, author, duration, thumbnail,
                                   bestVideo.value(QStringLiteral("url")).toString(),
                                   bestAudio.value(QStringLiteral("url")).toString(),
-                                  quality, container);
+                                  quality, container, defaultCaptionUrl(player));
             return;
         }
 
@@ -271,5 +271,21 @@ void YouTubeEngine::emitResolved(const QString &videoId, const QJsonObject &play
         thumbnail = thumbs.last().toObject().value(QStringLiteral("url")).toString();
 
     emit resolved(videoId, title, author, duration, thumbnail,
-                  directUrl.toString(), mime, quality, container);
+                  directUrl.toString(), mime, quality, container, defaultCaptionUrl(player));
+}
+
+QString YouTubeEngine::defaultCaptionUrl(const QJsonObject &player)
+{
+    const QJsonArray tracks = player.value(QStringLiteral("captions")).toObject()
+                                  .value(QStringLiteral("playerCaptionsTracklistRenderer")).toObject()
+                                  .value(QStringLiteral("captionTracks")).toArray();
+    for (const QJsonValue &v : tracks) {
+        const QJsonObject t = v.toObject();
+        const QString lang = t.value(QStringLiteral("languageCode")).toString();
+        if (lang.startsWith(QLatin1String("en")))
+            return t.value(QStringLiteral("baseUrl")).toString();
+    }
+    if (!tracks.isEmpty())
+        return tracks.first().toObject().value(QStringLiteral("baseUrl")).toString();
+    return QString();
 }

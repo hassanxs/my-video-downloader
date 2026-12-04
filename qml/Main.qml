@@ -125,8 +125,13 @@ ApplicationWindow {
     SettingsDialog { id: settingsDialog }
     LicenseDialog { id: licenseDialog }
     AboutDialog { id: aboutDialog }
+    ConvertDialog { id: convertDialog }
 
     Component.onCompleted: {
         downloadManager.toast.connect(notif.push)
+        appActions.convertRequested.connect(function(id) {
+            convertDialog.itemId = id
+            convertDialog.open()
+        })
     }
 }

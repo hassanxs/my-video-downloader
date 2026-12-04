@@ -12,6 +12,7 @@
 #include "services/BilibiliParser.h"
 #include "services/TikTokParser.h"
 #include "media/FfmpegTask.h"
+#include "media/MediaPipeline.h"
 
 #include <QNetworkAccessManager>
 #include <QDir>
@@ -39,6 +40,9 @@ DownloadManager::DownloadManager(Settings *settings, Database *database, QObject
     setupParsers();
     connect(m_parsers, &ParserRegistry::resolved, this, &DownloadManager::onParserResolved);
     connect(m_parsers, &ParserRegistry::failed, this, &DownloadManager::onParserFailed);
+
+    m_pipeline = new MediaPipeline(this);
+    connect(m_pipeline, &MediaPipeline::finished, this, &DownloadManager::onPipelineFinished);
 }
 
 DownloadManager::~DownloadManager()
@@ -199,13 +203,14 @@ void DownloadManager::onYouTubeResolved(const QString &videoId, const QString &t
                                         const QString &author, qint64 durationSeconds,
                                         const QString &thumbnail, const QString &directUrl,
                                         const QString &mimeType, const QString &qualityLabel,
-                                        const QString &container)
+                                        const QString &container, const QString &captionUrl)
 {
     Q_UNUSED(videoId); Q_UNUSED(author); Q_UNUSED(durationSeconds);
     Q_UNUSED(thumbnail); Q_UNUSED(mimeType);
 
     const QString niceTitle = sanitizeFileName(title.isEmpty() ? QStringLiteral("youtube_video") : title);
-    enqueue(directUrl, niceTitle, container, qualityLabel);
+    DownloadItem *item = enqueue(directUrl, niceTitle, container, qualityLabel);
+    item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
 }
 
@@ -213,7 +218,7 @@ void DownloadManager::onYouTubeAdaptive(const QString &videoId, const QString &t
                                        const QString &author, qint64 durationSeconds,
                                        const QString &thumbnail, const QString &videoUrl,
                                        const QString &audioUrl, const QString &qualityLabel,
-                                       const QString &container)
+                                       const QString &container, const QString &captionUrl)
 {
     Q_UNUSED(videoId); Q_UNUSED(author); Q_UNUSED(thumbnail);
 
@@ -221,6 +226,7 @@ void DownloadManager::onYouTubeAdaptive(const QString &videoId, const QString &t
     DownloadItem *item = enqueue(videoUrl, base, container, qualityLabel,
                                  DownloadItem::Adaptive, durationSeconds);
     item->setSecondaryUrl(audioUrl);
+    item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
 }
 
@@ -279,6 +285,76 @@ void DownloadManager::onFfmpegFailed(FfmpegTask *task, const QString &error)
     task->deleteLater();
     emit itemsChanged();
     scheduleNext();
+}
+
+void DownloadManager::convert(const QString &id, const QString &format)
+{
+    DownloadItem *item = find(id);
+    if (!item || item->state() != DownloadItem::Finished)
+        return;
+
+    const QString input = item->folder() + QStringLiteral("/") + item->fileName();
+    const QFileInfo fi(input);
+    const QString ext = format.toLower();
+    m_pipelineInputPath = input;
+    m_pipelineOutputPath = fi.absolutePath() + QStringLiteral("/")
+                           + fi.completeBaseName() + QLatin1Char('.') + ext;
+    m_pipelineItemId = id;
+    m_embedAfterSidecar = false;
+
+    if (ext == QLatin1String("m4a") || ext == QLatin1String("mp3")) {
+        m_pipeline->transcode(input, m_pipelineOutputPath,
+                              QStringLiteral("copy"), QStringLiteral("aac"), true);
+    } else if (ext == QLatin1String("webm")) {
+        // WebM only accepts VP8/VP9/AV1 + Vorbis/Opus, so transcode.
+        m_pipeline->transcode(input, m_pipelineOutputPath,
+                              QStringLiteral("libvpx"), QStringLiteral("libvorbis"));
+    } else {
+        // mp4 / mkv: stream copy (fast remux)
+        m_pipeline->transcode(input, m_pipelineOutputPath,
+                              QStringLiteral("copy"), QStringLiteral("copy"));
+    }
+
+    emit toast(tr("Converting"), fi.fileName(), QStringLiteral("info"));
+}
+
+void DownloadManager::embedSubtitles(const QString &id, const QString &subtitleUrl)
+{
+    DownloadItem *item = find(id);
+    if (!item || item->state() != DownloadItem::Finished)
+        return;
+
+    const QString input = item->folder() + QStringLiteral("/") + item->fileName();
+    const QFileInfo fi(input);
+    m_pipelineInputPath = input;
+    m_pipelineOutputPath = fi.absolutePath() + QStringLiteral("/")
+                           + fi.completeBaseName() + "-subbed." + fi.suffix();
+    m_pipelineSidecarPath = fi.absolutePath() + QStringLiteral("/")
+                            + fi.completeBaseName() + ".srt";
+    m_pipelineItemId = id;
+    m_embedAfterSidecar = true;
+
+    m_pipeline->downloadSidecar(subtitleUrl, m_pipelineSidecarPath);
+    emit toast(tr("Subtitles"), tr("Downloading subtitles…"), QStringLiteral("info"));
+}
+
+void DownloadManager::onPipelineFinished(bool ok, const QString &error)
+{
+    if (m_embedAfterSidecar) {
+        m_embedAfterSidecar = false;
+        if (ok) {
+            m_pipeline->embedSubtitles(m_pipelineInputPath, m_pipelineSidecarPath,
+                                       m_pipelineOutputPath);
+            return;
+        }
+    }
+    if (ok) {
+        emit toast(tr("Finished"), QFileInfo(m_pipelineOutputPath).fileName(),
+                   QStringLiteral("done"));
+    } else {
+        emit toast(tr("Media"), error, QStringLiteral("error"));
+    }
+    emit itemsChanged();
 }
 
 void DownloadManager::scheduleNext()

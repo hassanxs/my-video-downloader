@@ -57,6 +57,10 @@ set(MVD_SOURCES
     src/services/TikTokParser.cpp
     src/media/FfmpegTask.h
     src/media/FfmpegTask.cpp
+    src/media/MediaPipeline.h
+    src/media/MediaPipeline.cpp
+    src/AppActions.h
+    src/AppActions.cpp
 )
 
 qt_add_executable(my-video-downloader ${MVD_SOURCES})
@@ -80,6 +84,7 @@ qt_add_qml_module(my-video-downloader
         qml/components/AppSwitch.qml
         qml/components/AppTextField.qml
         qml/components/AboutDialog.qml
+        qml/components/ConvertDialog.qml
         qml/components/IconButton.qml
         qml/components/MessageDialog.qml
         qml/components/PasteDialog.qml

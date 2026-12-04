@@ -101,6 +101,15 @@ Item {
             onTriggered: downloadManager.redownload(model.itemId)
         }
         AppMenuItem {
+            text: qsTr("Convert…")
+            onTriggered: appActions.openConvert(model.itemId)
+        }
+        AppMenuItem {
+            text: qsTr("Save Subtitles")
+            enabled: model.captionUrl && model.captionUrl.length > 0
+            onTriggered: appActions.openSubtitles(model.itemId, model.captionUrl)
+        }
+        AppMenuItem {
             text: qsTr("Show in Folder")
             onTriggered: downloadManager.openFolder(model.itemId)
         }

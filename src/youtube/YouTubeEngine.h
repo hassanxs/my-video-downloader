@@ -38,7 +38,8 @@ signals:
                   const QString &directUrl,
                   const QString &mimeType,
                   const QString &qualityLabel,
-                  const QString &container);
+                  const QString &container,
+                  const QString &captionUrl = QString());
     void resolvedAdaptive(const QString &videoId,
                           const QString &title,
                           const QString &author,
@@ -47,7 +48,8 @@ signals:
                           const QString &videoUrl,
                           const QString &audioUrl,
                           const QString &qualityLabel,
-                          const QString &container);
+                          const QString &container,
+                          const QString &captionUrl = QString());
     void failed(const QString &videoId, const QString &error);
 
 private slots:
@@ -57,6 +59,7 @@ private:
     void fetchPlayer(const QString &videoId, const ClientContext &ctx, int attempt);
     void emitResolved(const QString &videoId, const QJsonObject &player, const QUrl &directUrl,
                       const QString &mime, const QString &quality, const QString &container);
+    static QString defaultCaptionUrl(const QJsonObject &player);
     void tryNextContext(const QString &videoId, int attempt);
 
     QNetworkAccessManager *m_nam = nullptr;

@@ -23,7 +23,8 @@ public:
         SpeedRole,
         FormatRole,
         QualityRole,
-        ErrorMessageRole
+        ErrorMessageRole,
+        CaptionUrlRole
     };
     explicit DownloadListModel(DownloadManager *manager, QObject *parent = nullptr);
 

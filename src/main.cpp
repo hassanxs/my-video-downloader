@@ -14,6 +14,7 @@
 #include "core/Database.h"
 #include "core/DownloadManager.h"
 #include "core/DownloadListModel.h"
+#include "AppActions.h"
 
 static void messageHandler(QtMsgType, const QMessageLogContext &, const QString &msg)
 {
@@ -47,11 +48,14 @@ int main(int argc, char *argv[])
     DownloadListModel model(&manager);
     manager.loadPersisted();
 
+    AppActions appActions;
+
     // --- Engine --------------------------------------------------------------
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("downloadManager"), &manager);
     engine.rootContext()->setContextProperty(QStringLiteral("downloadModel"), &model);
+    engine.rootContext()->setContextProperty(QStringLiteral("appActions"), &appActions);
 
     QObject::connect(&engine, &QQmlApplicationEngine::warnings, [](const QList<QQmlError> &warnings) {
         for (const QQmlError &w : warnings)

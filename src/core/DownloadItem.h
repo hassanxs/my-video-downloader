@@ -30,6 +30,7 @@ class DownloadItem : public QObject
     Q_PROPERTY(qint64 durationSeconds READ durationSeconds NOTIFY changed)
     Q_PROPERTY(QString headers READ headers NOTIFY changed)
     Q_PROPERTY(QString secondaryUrl READ secondaryUrl NOTIFY changed)
+    Q_PROPERTY(QString captionUrl READ captionUrl NOTIFY changed)
 
 public:
     enum State {
@@ -89,6 +90,8 @@ public:
     void setHeaders(const QString &h) { if (m_headers == h) return; m_headers = h; emit changed(); }
     QString secondaryUrl() const { return m_secondaryUrl; }
     void setSecondaryUrl(const QString &u) { if (m_secondaryUrl == u) return; m_secondaryUrl = u; emit changed(); }
+    QString captionUrl() const { return m_captionUrl; }
+    void setCaptionUrl(const QString &u) { if (m_captionUrl == u) return; m_captionUrl = u; emit changed(); }
 
     QVariantMap toMap() const;
     static DownloadItem *fromMap(const QVariantMap &map, QObject *parent = nullptr);
@@ -114,5 +117,6 @@ private:
     qint64 m_durationSeconds = 0;
     QString m_headers;
     QString m_secondaryUrl;
+    QString m_captionUrl;
     QDateTime m_createdAt;
 };

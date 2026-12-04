@@ -14,6 +14,7 @@ class Database;
 class YouTubeEngine;
 class ParserRegistry;
 class FfmpegTask;
+class MediaPipeline;
 class QNetworkAccessManager;
 
 class DownloadManager : public QObject
@@ -39,6 +40,8 @@ public:
     Q_INVOKABLE void redownload(const QString &id);
     Q_INVOKABLE void openFolder(const QString &id);
     Q_INVOKABLE void clearFinished();
+    Q_INVOKABLE void convert(const QString &id, const QString &format);
+    Q_INVOKABLE void embedSubtitles(const QString &id, const QString &subtitleUrl);
 
     bool loadPersisted();
     void saveAll();
@@ -58,18 +61,21 @@ private slots:
     void onYouTubeResolved(const QString &videoId, const QString &title, const QString &author,
                            qint64 durationSeconds, const QString &thumbnail,
                            const QString &directUrl, const QString &mimeType,
-                           const QString &qualityLabel, const QString &container);
+                           const QString &qualityLabel, const QString &container,
+                           const QString &captionUrl = QString());
     void onYouTubeFailed(const QString &videoId, const QString &error);
     void onYouTubeAdaptive(const QString &videoId, const QString &title, const QString &author,
                            qint64 durationSeconds, const QString &thumbnail,
                            const QString &videoUrl, const QString &audioUrl,
-                           const QString &qualityLabel, const QString &container);
+                           const QString &qualityLabel, const QString &container,
+                           const QString &captionUrl = QString());
     void onParserResolved(const QString &serviceId, const QUrl &source, const QString &title,
                           const QString &author, const QString &thumbnail, const QString &directUrl,
                           const QString &mimeType, const QString &quality, const QString &container);
     void onParserFailed(const QString &serviceId, const QUrl &source, const QString &error);
     void onFfmpegFinished(FfmpegTask *task);
     void onFfmpegFailed(FfmpegTask *task, const QString &error);
+    void onPipelineFinished(bool ok, const QString &error);
 
 private:
     DownloadTask *createTask(DownloadItem *item);
@@ -86,6 +92,12 @@ private:
     QNetworkAccessManager *m_nam = nullptr;
     YouTubeEngine *m_youtube = nullptr;
     ParserRegistry *m_parsers = nullptr;
+    MediaPipeline *m_pipeline = nullptr;
+    QString m_pipelineItemId;
+    QString m_pipelineOutputPath;
+    QString m_pipelineInputPath;
+    QString m_pipelineSidecarPath;
+    bool m_embedAfterSidecar = false;
     QList<DownloadItem*> m_items;
     QList<DownloadTask*> m_tasks;
     QList<FfmpegTask*> m_ffmpegTasks;

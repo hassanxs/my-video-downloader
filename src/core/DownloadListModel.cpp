@@ -58,6 +58,7 @@ QVariant DownloadListModel::data(const QModelIndex &index, int role) const
     case FormatRole: return item->format();
     case QualityRole: return item->quality();
     case ErrorMessageRole: return item->errorMessage();
+    case CaptionUrlRole: return item->captionUrl();
     default: return QVariant();
     }
 }
@@ -79,5 +80,6 @@ QHash<int, QByteArray> DownloadListModel::roleNames() const
     roles[FormatRole] = "format";
     roles[QualityRole] = "quality";
     roles[ErrorMessageRole] = "errorMessage";
+    roles[CaptionUrlRole] = "captionUrl";
     return roles;
 }

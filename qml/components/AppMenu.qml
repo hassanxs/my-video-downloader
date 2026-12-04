@@ -8,14 +8,6 @@ Menu {
     leftPadding: 4
     rightPadding: 4
 
-    delegate: AppMenuItem {
-        implicitHeight: 36
-        leftPadding: 12
-        rightPadding: 12
-        font.pixelSize: Theme.h2
-        text: parent.text
-    }
-
     background: Rectangle {
         radius: 4
         color: Theme.popupBackground
