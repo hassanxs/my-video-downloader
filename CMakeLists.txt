@@ -55,6 +55,8 @@ set(MVD_SOURCES
     src/services/BilibiliParser.cpp
     src/services/TikTokParser.h
     src/services/TikTokParser.cpp
+    src/media/FfmpegTask.h
+    src/media/FfmpegTask.cpp
 )
 
 qt_add_executable(my-video-downloader ${MVD_SOURCES})

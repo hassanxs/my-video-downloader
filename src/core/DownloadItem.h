@@ -17,6 +17,7 @@ class DownloadItem : public QObject
     Q_PROPERTY(State state READ state NOTIFY changed)
     Q_PROPERTY(QString stateString READ stateString NOTIFY changed)
     Q_PROPERTY(double progress READ progress NOTIFY changed)
+    Q_PROPERTY(double progressPercent READ progressPercent NOTIFY changed)
     Q_PROPERTY(qint64 bytesReceived READ bytesReceived NOTIFY changed)
     Q_PROPERTY(qint64 bytesTotal READ bytesTotal NOTIFY changed)
     Q_PROPERTY(qint64 speed READ speed NOTIFY changed)
@@ -24,6 +25,10 @@ class DownloadItem : public QObject
     Q_PROPERTY(QString quality READ quality NOTIFY changed)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY changed)
     Q_PROPERTY(QDateTime createdAt READ createdAt CONSTANT)
+    Q_PROPERTY(State state READ state NOTIFY changed)
+    Q_PROPERTY(StreamType streamType READ streamType NOTIFY changed)
+    Q_PROPERTY(qint64 durationSeconds READ durationSeconds NOTIFY changed)
+    Q_PROPERTY(QString headers READ headers NOTIFY changed)
 
 public:
     enum State {
@@ -36,6 +41,13 @@ public:
     };
     Q_ENUM(State)
 
+    enum StreamType {
+        Progressive,
+        Hls,
+        Dash
+    };
+    Q_ENUM(StreamType)
+
     explicit DownloadItem(QObject *parent = nullptr);
 
     QString id() const { return m_id; }
@@ -46,6 +58,8 @@ public:
     State state() const { return m_state; }
     QString stateString() const;
     double progress() const;
+    double progressPercent() const { return m_manualProgress >= 0 ? m_manualProgress : progress(); }
+    void setProgressPercent(double v) { if (m_manualProgress == v) return; m_manualProgress = v; emit changed(); }
     qint64 bytesReceived() const { return m_bytesReceived; }
     qint64 bytesTotal() const { return m_bytesTotal; }
     qint64 speed() const { return m_speed; }
@@ -65,6 +79,12 @@ public:
     void setFormat(const QString &f) { if (m_format == f) return; m_format = f; emit changed(); }
     void setQuality(const QString &q) { if (m_quality == q) return; m_quality = q; emit changed(); }
     void setErrorMessage(const QString &e) { if (m_errorMessage == e) return; m_errorMessage = e; emit changed(); }
+    StreamType streamType() const { return m_streamType; }
+    void setStreamType(StreamType t) { if (m_streamType == t) return; m_streamType = t; emit changed(); }
+    qint64 durationSeconds() const { return m_durationSeconds; }
+    void setDurationSeconds(qint64 v) { if (m_durationSeconds == v) return; m_durationSeconds = v; emit changed(); }
+    QString headers() const { return m_headers; }
+    void setHeaders(const QString &h) { if (m_headers == h) return; m_headers = h; emit changed(); }
 
     QVariantMap toMap() const;
     static DownloadItem *fromMap(const QVariantMap &map, QObject *parent = nullptr);
@@ -82,8 +102,12 @@ private:
     qint64  m_bytesReceived = 0;
     qint64  m_bytesTotal = 0;
     qint64  m_speed = 0;
+    double  m_manualProgress = -1.0;
     QString m_format;
     QString m_quality;
     QString m_errorMessage;
+    StreamType m_streamType = Progressive;
+    qint64 m_durationSeconds = 0;
+    QString m_headers;
     QDateTime m_createdAt;
 };

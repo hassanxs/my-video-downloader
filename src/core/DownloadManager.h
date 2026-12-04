@@ -5,12 +5,15 @@
 #include <QList>
 #include <QUrl>
 
+#include "DownloadItem.h"
+
 class DownloadItem;
 class DownloadTask;
 class Settings;
 class Database;
 class YouTubeEngine;
 class ParserRegistry;
+class FfmpegTask;
 class QNetworkAccessManager;
 
 class DownloadManager : public QObject
@@ -61,11 +64,16 @@ private slots:
                           const QString &author, const QString &thumbnail, const QString &directUrl,
                           const QString &mimeType, const QString &quality, const QString &container);
     void onParserFailed(const QString &serviceId, const QUrl &source, const QString &error);
+    void onFfmpegFinished(FfmpegTask *task);
+    void onFfmpegFailed(FfmpegTask *task, const QString &error);
 
 private:
     DownloadTask *createTask(DownloadItem *item);
     DownloadItem *enqueue(const QString &url, const QString &title, const QString &format,
-                          const QString &quality);
+                          const QString &quality,
+                          DownloadItem::StreamType streamType = DownloadItem::Progressive,
+                          qint64 durationSeconds = 0,
+                          const QString &headers = QString());
     QString uniqueFileName(const QString &folder, const QString &name) const;
     void setupParsers();
 
@@ -76,4 +84,5 @@ private:
     ParserRegistry *m_parsers = nullptr;
     QList<DownloadItem*> m_items;
     QList<DownloadTask*> m_tasks;
+    QList<FfmpegTask*> m_ffmpegTasks;
 };

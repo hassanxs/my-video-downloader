@@ -11,6 +11,7 @@
 #include "services/SoundCloudParser.h"
 #include "services/BilibiliParser.h"
 #include "services/TikTokParser.h"
+#include "media/FfmpegTask.h"
 
 #include <QNetworkAccessManager>
 #include <QDir>
@@ -151,18 +152,33 @@ void DownloadManager::pasteUrl(const QString &url)
 }
 
 DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
-                                       const QString &format, const QString &quality)
+                                       const QString &format, const QString &quality,
+                                       DownloadItem::StreamType streamType,
+                                       qint64 durationSeconds,
+                                       const QString &headers)
 {
     const QString folder = m_settings->downloadFolder();
-    const QString fileName = uniqueFileName(folder, title);
+    QString fileName = uniqueFileName(folder, title);
+
+    // Ensure a file extension when the source has none.
+    if (QFileInfo(fileName).suffix().isEmpty()) {
+        QString ext = format.isEmpty() ? QStringLiteral("mp4") : format;
+        if (ext == QLatin1String("m3u8")) ext = QStringLiteral("mp4");
+        if (ext == QLatin1String("mpd")) ext = QStringLiteral("mp4");
+        fileName += QLatin1Char('.') + ext;
+    }
 
     auto *item = new DownloadItem(this);
     item->setUrl(url);
-    item->setTitle(fileName);
+    item->setTitle(title);
     item->setFileName(fileName);
     item->setFolder(folder);
     item->setFormat(format);
     item->setQuality(quality);
+    item->setStreamType(streamType);
+    item->setDurationSeconds(durationSeconds);
+    if (!headers.isEmpty())
+        item->setHeaders(headers);
 
     m_items.prepend(item);
     emit itemAdded(item);
@@ -206,21 +222,22 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
 {
     Q_UNUSED(serviceId); Q_UNUSED(author); Q_UNUSED(thumbnail);
 
+    DownloadItem::StreamType streamType = DownloadItem::Progressive;
     const QString mime = mimeType.toLower();
-    if (mime.contains(QLatin1String("mpegurl")) || mime.contains(QLatin1String("mp2t"))
-        || mime.contains(QLatin1String("dash")) || container == QLatin1String("m3u8")
-        || container == QLatin1String("mpd")) {
-        emit toast(tr("Media"), tr("%1 requires the media pipeline (HLS/DASH)").arg(serviceId),
-                   QStringLiteral("error"));
-        return;
-    }
+    if (mime.contains(QLatin1String("mpegurl")) || container == QLatin1String("m3u8"))
+        streamType = DownloadItem::Hls;
+    else if (mime.contains(QLatin1String("dash")) || container == QLatin1String("mpd"))
+        streamType = DownloadItem::Dash;
 
     QString base = title;
     if (base.isEmpty()) base = source.fileName();
     if (base.isEmpty()) base = QStringLiteral("media");
 
     const QString format = container.isEmpty() ? QStringLiteral("mp4") : container;
-    enqueue(directUrl, sanitizeFileName(base), format, quality);
+    QString headers;
+    if (serviceId == QLatin1String("soundcloud"))
+        headers = QStringLiteral("Origin: https://soundcloud.com\r\nReferer: https://soundcloud.com/\r\n");
+    enqueue(directUrl, sanitizeFileName(base), format, quality, streamType, 0, headers);
     emit toast(tr("Added"), title.isEmpty() ? base : title, QStringLiteral("info"));
 }
 
@@ -228,6 +245,24 @@ void DownloadManager::onParserFailed(const QString &serviceId, const QUrl &sourc
 {
     Q_UNUSED(serviceId); Q_UNUSED(source);
     emit toast(tr("Service"), error, QStringLiteral("error"));
+}
+
+void DownloadManager::onFfmpegFinished(FfmpegTask *task)
+{
+    emit toast(tr("Finished"), task->item()->fileName(), QStringLiteral("done"));
+    m_ffmpegTasks.removeOne(task);
+    task->deleteLater();
+    emit itemsChanged();
+    scheduleNext();
+}
+
+void DownloadManager::onFfmpegFailed(FfmpegTask *task, const QString &error)
+{
+    emit toast(tr("Error"), error, QStringLiteral("error"));
+    m_ffmpegTasks.removeOne(task);
+    task->deleteLater();
+    emit itemsChanged();
+    scheduleNext();
 }
 
 void DownloadManager::scheduleNext()
@@ -252,10 +287,20 @@ void DownloadManager::scheduleNext()
         if (already)
             continue;
 
-        auto *task = createTask(item);
-        m_tasks.append(task);
-        ++running;
-        task->start();
+        if (item->streamType() == DownloadItem::Progressive) {
+            auto *task = createTask(item);
+            m_tasks.append(task);
+            ++running;
+            task->start();
+        } else {
+            auto *ffmpeg = new FfmpegTask(item, item->url(), item->streamType() == DownloadItem::Dash, this);
+            m_ffmpegTasks.append(ffmpeg);
+            ++running;
+            connect(ffmpeg, &FfmpegTask::finished, this, &DownloadManager::onFfmpegFinished);
+            connect(ffmpeg, &FfmpegTask::failed, this, &DownloadManager::onFfmpegFailed);
+            connect(ffmpeg, &FfmpegTask::progress, this, [this, item]() { emit itemChanged(item); });
+            ffmpeg->start();
+        }
     }
 }
 

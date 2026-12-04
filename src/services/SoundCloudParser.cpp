@@ -177,5 +177,5 @@ void SoundCloudParser::onStreamReplyFinished()
 
     // SoundCloud serves HLS; mark the mime so the manager can route it.
     emit resolved(serviceId(), m_source, title, author, art, streamUrl,
-                  QStringLiteral("application/x-mpegURL"), QString(), QStringLiteral("m3u8"));
+                  QStringLiteral("application/x-mpegURL"), QString(), QStringLiteral("mp4"));
 }
