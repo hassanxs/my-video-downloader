@@ -10,6 +10,7 @@ class DownloadTask;
 class Settings;
 class Database;
 class YouTubeEngine;
+class ParserRegistry;
 class QNetworkAccessManager;
 
 class DownloadManager : public QObject
@@ -56,17 +57,23 @@ private slots:
                            const QString &directUrl, const QString &mimeType,
                            const QString &qualityLabel, const QString &container);
     void onYouTubeFailed(const QString &videoId, const QString &error);
+    void onParserResolved(const QString &serviceId, const QUrl &source, const QString &title,
+                          const QString &author, const QString &thumbnail, const QString &directUrl,
+                          const QString &mimeType, const QString &quality, const QString &container);
+    void onParserFailed(const QString &serviceId, const QUrl &source, const QString &error);
 
 private:
     DownloadTask *createTask(DownloadItem *item);
     DownloadItem *enqueue(const QString &url, const QString &title, const QString &format,
                           const QString &quality);
     QString uniqueFileName(const QString &folder, const QString &name) const;
+    void setupParsers();
 
     Settings *m_settings = nullptr;
     Database *m_database = nullptr;
     QNetworkAccessManager *m_nam = nullptr;
     YouTubeEngine *m_youtube = nullptr;
+    ParserRegistry *m_parsers = nullptr;
     QList<DownloadItem*> m_items;
     QList<DownloadTask*> m_tasks;
 };

@@ -4,6 +4,10 @@
 #include "Settings.h"
 #include "Database.h"
 #include "youtube/YouTubeEngine.h"
+#include "services/ParserRegistry.h"
+#include "services/VimeoParser.h"
+#include "services/OEmbedMetadataParser.h"
+#include "services/StubParser.h"
 
 #include <QNetworkAccessManager>
 #include <QDir>
@@ -25,6 +29,11 @@ DownloadManager::DownloadManager(Settings *settings, Database *database, QObject
     connect(m_youtube, &YouTubeEngine::failed, this, &DownloadManager::onYouTubeFailed);
     connect(m_settings, &Settings::maxConcurrentDownloadsChanged,
             this, &DownloadManager::scheduleNext);
+
+    m_parsers = new ParserRegistry(this);
+    setupParsers();
+    connect(m_parsers, &ParserRegistry::resolved, this, &DownloadManager::onParserResolved);
+    connect(m_parsers, &ParserRegistry::failed, this, &DownloadManager::onParserFailed);
 }
 
 DownloadManager::~DownloadManager()
@@ -33,6 +42,53 @@ DownloadManager::~DownloadManager()
     qDeleteAll(m_tasks);
     qDeleteAll(m_items);
 }
+
+void DownloadManager::setupParsers()
+{
+    // Full resolvers
+    m_parsers->addParser(new VimeoParser(m_nam, m_parsers));
+
+    // oEmbed-based metadata / photo resolvers
+    m_parsers->addParser(new OEmbedMetadataParser(
+        { QStringLiteral("flickr"), { QStringLiteral("flickr.com") },
+          QStringLiteral("https://www.flickr.com/services/oembed/?format=json&url={url}") },
+        m_nam, m_parsers));
+    m_parsers->addParser(new OEmbedMetadataParser(
+        { QStringLiteral("tiktok"), { QStringLiteral("tiktok.com") },
+          QStringLiteral("https://www.tiktok.com/oembed?url={url}") },
+        m_nam, m_parsers));
+    m_parsers->addParser(new OEmbedMetadataParser(
+        { QStringLiteral("facebook"), { QStringLiteral("facebook.com"), QStringLiteral("fb.watch") },
+          QStringLiteral("https://www.facebook.com/plugins/post/oembed.json/?url={url}") },
+        m_nam, m_parsers));
+    m_parsers->addParser(new OEmbedMetadataParser(
+        { QStringLiteral("dailymotion"), { QStringLiteral("dailymotion.com"), QStringLiteral("dai.ly") },
+          QStringLiteral("https://www.dailymotion.com/services/oembed?format=json&url={url}") },
+        m_nam, m_parsers));
+
+    // Not implemented yet (recognised so the UI can report it clearly)
+    const QList<QPair<QString, QStringList>> stubs = {
+        { QStringLiteral("soundcloud"), { QStringLiteral("soundcloud.com") } },
+        { QStringLiteral("rumble"), { QStringLiteral("rumble.com") } },
+        { QStringLiteral("twitch"), { QStringLiteral("twitch.tv") } },
+        { QStringLiteral("bilibili"), { QStringLiteral("bilibili.com"), QStringLiteral("b23.tv") } },
+        { QStringLiteral("likee"), { QStringLiteral("likee.com"), QStringLiteral("likee.video") } },
+        { QStringLiteral("niconico"), { QStringLiteral("nicovideo.jp") } },
+        { QStringLiteral("naver"), { QStringLiteral("blog.naver.com"), QStringLiteral("tv.naver.com") } },
+        { QStringLiteral("rai"), { QStringLiteral("raiplay.it"), QStringLiteral("rai.it") } },
+        { QStringLiteral("bitchute"), { QStringLiteral("bitchute.com") } },
+        { QStringLiteral("xvideos"), { QStringLiteral("xvideos.com") } },
+        { QStringLiteral("xnxx"), { QStringLiteral("xnxx.com") } },
+        { QStringLiteral("redtube"), { QStringLiteral("redtube.com") } },
+        { QStringLiteral("instagram"), { QStringLiteral("instagram.com") } },
+        { QStringLiteral("tumblr"), { QStringLiteral("tumblr.com") } },
+        { QStringLiteral("vine"), { QStringLiteral("vine.co") } },
+        { QStringLiteral("megavideo"), { QStringLiteral("megavideo.com") } },
+    };
+    for (const auto &s : stubs)
+        m_parsers->addParser(new StubParser({ s.first, s.second }, m_parsers));
+}
+
 
 int DownloadManager::activeCount() const
 {
@@ -81,6 +137,12 @@ void DownloadManager::pasteUrl(const QString &url)
     if (m_youtube->isYouTubeUrl(trimmed)) {
         emit toast(tr("Resolving"), tr("Fetching video info…"), QStringLiteral("info"));
         m_youtube->resolve(trimmed);
+        return;
+    }
+
+    if (ServiceParser *parser = m_parsers->findHandler(u)) {
+        emit toast(tr("Resolving"), tr("Fetching media info…"), QStringLiteral("info"));
+        parser->resolve(u);
         return;
     }
 
@@ -134,6 +196,29 @@ void DownloadManager::onYouTubeFailed(const QString &videoId, const QString &err
 {
     Q_UNUSED(videoId);
     emit toast(tr("YouTube"), error, QStringLiteral("error"));
+}
+
+void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &source,
+                                       const QString &title, const QString &author,
+                                       const QString &thumbnail, const QString &directUrl,
+                                       const QString &mimeType, const QString &quality,
+                                       const QString &container)
+{
+    Q_UNUSED(serviceId); Q_UNUSED(author); Q_UNUSED(thumbnail); Q_UNUSED(mimeType);
+
+    QString base = title;
+    if (base.isEmpty()) base = source.fileName();
+    if (base.isEmpty()) base = QStringLiteral("media");
+
+    const QString format = container.isEmpty() ? QStringLiteral("mp4") : container;
+    enqueue(directUrl, sanitizeFileName(base), format, quality);
+    emit toast(tr("Added"), title.isEmpty() ? base : title, QStringLiteral("info"));
+}
+
+void DownloadManager::onParserFailed(const QString &serviceId, const QUrl &source, const QString &error)
+{
+    Q_UNUSED(serviceId); Q_UNUSED(source);
+    emit toast(tr("Service"), error, QStringLiteral("error"));
 }
 
 void DownloadManager::scheduleNext()

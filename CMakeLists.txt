@@ -32,7 +32,23 @@ set(MVD_SOURCES
     src/core/Database.cpp
     src/core/DownloadManager.cpp
     src/core/DownloadListModel.cpp
+    src/core/DownloadItem.h
+    src/core/DownloadTask.h
+    src/core/Settings.h
+    src/core/Database.h
+    src/core/DownloadManager.h
+    src/core/DownloadListModel.h
     src/youtube/YouTubeEngine.cpp
+    src/youtube/YouTubeEngine.h
+    src/services/ParserRegistry.cpp
+    src/services/VimeoParser.cpp
+    src/services/OEmbedMetadataParser.cpp
+    src/services/StubParser.cpp
+    src/services/ServiceParser.h
+    src/services/ParserRegistry.h
+    src/services/VimeoParser.h
+    src/services/OEmbedMetadataParser.h
+    src/services/StubParser.h
 )
 
 qt_add_executable(my-video-downloader ${MVD_SOURCES})
