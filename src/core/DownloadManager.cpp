@@ -31,6 +31,7 @@ DownloadManager::DownloadManager(Settings *settings, Database *database, QObject
 {
     connect(m_youtube, &YouTubeEngine::resolved, this, &DownloadManager::onYouTubeResolved);
     connect(m_youtube, &YouTubeEngine::failed, this, &DownloadManager::onYouTubeFailed);
+    connect(m_youtube, &YouTubeEngine::resolvedAdaptive, this, &DownloadManager::onYouTubeAdaptive);
     connect(m_settings, &Settings::maxConcurrentDownloadsChanged,
             this, &DownloadManager::scheduleNext);
 
@@ -208,6 +209,21 @@ void DownloadManager::onYouTubeResolved(const QString &videoId, const QString &t
     emit toast(tr("Added"), title, QStringLiteral("info"));
 }
 
+void DownloadManager::onYouTubeAdaptive(const QString &videoId, const QString &title,
+                                       const QString &author, qint64 durationSeconds,
+                                       const QString &thumbnail, const QString &videoUrl,
+                                       const QString &audioUrl, const QString &qualityLabel,
+                                       const QString &container)
+{
+    Q_UNUSED(videoId); Q_UNUSED(author); Q_UNUSED(thumbnail);
+
+    QString base = title.isEmpty() ? QStringLiteral("youtube_video") : sanitizeFileName(title);
+    DownloadItem *item = enqueue(videoUrl, base, container, qualityLabel,
+                                 DownloadItem::Adaptive, durationSeconds);
+    item->setSecondaryUrl(audioUrl);
+    emit toast(tr("Added"), title, QStringLiteral("info"));
+}
+
 void DownloadManager::onYouTubeFailed(const QString &videoId, const QString &error)
 {
     Q_UNUSED(videoId);
@@ -293,7 +309,11 @@ void DownloadManager::scheduleNext()
             ++running;
             task->start();
         } else {
-            auto *ffmpeg = new FfmpegTask(item, item->url(), item->streamType() == DownloadItem::Dash, this);
+            QStringList inputs;
+            inputs << item->url();
+            if (!item->secondaryUrl().isEmpty())
+                inputs << item->secondaryUrl();
+            auto *ffmpeg = new FfmpegTask(item, inputs, item->streamType() == DownloadItem::Dash, this);
             m_ffmpegTasks.append(ffmpeg);
             ++running;
             connect(ffmpeg, &FfmpegTask::finished, this, &DownloadManager::onFfmpegFinished);

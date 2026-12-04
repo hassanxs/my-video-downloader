@@ -13,6 +13,13 @@ Dialog {
 
     standardButtons: Dialog.Ok | Dialog.Cancel
 
+    background: Rectangle {
+        radius: 2
+        color: Theme.popupBackground
+        border.width: 1
+        border.color: Theme.border
+    }
+
     contentItem: RowLayout {
         spacing: 0
 
@@ -75,6 +82,16 @@ Dialog {
                             Layout.fillWidth: true
                             text: settings.downloadFolder
                             onTextChanged: settings.downloadFolder = text
+                        }
+                        SecondaryButton { text: qsTr("Browse") }
+                    }
+                    Label { text: qsTr("ffmpeg path (HLS/DASH)"); font.pixelSize: Theme.h3; color: Theme.textSecondary }
+                    RowLayout {
+                        AppTextField {
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("Auto-detected from PATH")
+                            text: settings.ffmpegPath
+                            onTextChanged: settings.ffmpegPath = text
                         }
                         SecondaryButton { text: qsTr("Browse") }
                     }

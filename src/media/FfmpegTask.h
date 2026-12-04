@@ -12,7 +12,7 @@ class FfmpegTask : public QObject
 {
     Q_OBJECT
 public:
-    FfmpegTask(DownloadItem *item, const QString &inputUrl, bool dash, QObject *parent = nullptr);
+    FfmpegTask(DownloadItem *item, const QStringList &inputUrls, bool dash, QObject *parent = nullptr);
 
     void start();
     void cancel();
@@ -31,7 +31,7 @@ private:
     static QString ffmpegBinary();
 
     DownloadItem *m_item = nullptr;
-    QString m_input;
+    QStringList m_inputs;
     bool m_dash = false;
     QProcess *m_proc = nullptr;
     bool m_cancelled = false;

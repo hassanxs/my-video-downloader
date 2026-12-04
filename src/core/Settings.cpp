@@ -16,6 +16,7 @@ Settings::Settings(QObject *parent)
     m_startMinimized = s.value(QStringLiteral("startMinimized"), false).toBool();
     m_runInBackground = s.value(QStringLiteral("runInBackground"), false).toBool();
     m_theme = s.value(QStringLiteral("theme"), QStringLiteral("system")).toString();
+    m_ffmpegPath = s.value(QStringLiteral("ffmpegPath")).toString();
 }
 
 void Settings::setDownloadFolder(const QString &v)
@@ -65,6 +66,14 @@ void Settings::setTheme(const QString &v)
     m_theme = v;
     QSettings().setValue(QStringLiteral("theme"), v);
     emit themeChanged();
+}
+
+void Settings::setFfmpegPath(const QString &v)
+{
+    if (m_ffmpegPath == v) return;
+    m_ffmpegPath = v;
+    QSettings().setValue(QStringLiteral("ffmpegPath"), v);
+    emit ffmpegPathChanged();
 }
 
 void Settings::resetDownloadFolder()

@@ -13,6 +13,7 @@ class Settings : public QObject
     Q_PROPERTY(bool startMinimized READ startMinimized WRITE setStartMinimized NOTIFY startMinimizedChanged)
     Q_PROPERTY(bool runInBackground READ runInBackground WRITE setRunInBackground NOTIFY runInBackgroundChanged)
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
+    Q_PROPERTY(QString ffmpegPath READ ffmpegPath WRITE setFfmpegPath NOTIFY ffmpegPathChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr);
@@ -23,6 +24,7 @@ public:
     bool startMinimized() const { return m_startMinimized; }
     bool runInBackground() const { return m_runInBackground; }
     QString theme() const { return m_theme; }
+    QString ffmpegPath() const { return m_ffmpegPath; }
 
     void setDownloadFolder(const QString &v);
     void setSmartMode(bool v);
@@ -30,11 +32,13 @@ public:
     void setStartMinimized(bool v);
     void setRunInBackground(bool v);
     void setTheme(const QString &v);
+    void setFfmpegPath(const QString &v);
 
     Q_INVOKABLE void resetDownloadFolder();
 
 signals:
     void downloadFolderChanged();
+    void ffmpegPathChanged();
     void smartModeChanged();
     void maxConcurrentDownloadsChanged();
     void startMinimizedChanged();
@@ -48,4 +52,5 @@ private:
     bool m_startMinimized = false;
     bool m_runInBackground = false;
     QString m_theme = QStringLiteral("system");
+    QString m_ffmpegPath;
 };

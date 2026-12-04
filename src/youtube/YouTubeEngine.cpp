@@ -199,23 +199,49 @@ void YouTubeEngine::onPlayerFinished()
             if (f.contains(QStringLiteral("url"))) { chosen = f; break; }
         }
     }
-    // Last resort: best adaptive (video-only) with a URL.
+    // Adaptive fallback: best video-only + best audio-only, merged by ffmpeg.
     if (chosen.isEmpty()) {
-        QJsonObject best;
-        int bestPixels = -1;
+        QJsonObject bestVideo, bestAudio;
+        int bestVideoPixels = -1;
+        int bestAudioBitrate = -1;
         for (const QJsonValue &v : adaptive) {
             const QJsonObject f = v.toObject();
             if (!f.contains(QStringLiteral("url")))
                 continue;
-            const int w = f.value(QStringLiteral("width")).toInt();
-            const int h = f.value(QStringLiteral("height")).toInt();
-            if (w * h > bestPixels) { bestPixels = w * h; best = f; }
+            const QString mime = f.value(QStringLiteral("mimeType")).toString();
+            if (mime.contains(QStringLiteral("video"))) {
+                const int w = f.value(QStringLiteral("width")).toInt();
+                const int h = f.value(QStringLiteral("height")).toInt();
+                if (w * h > bestVideoPixels) { bestVideoPixels = w * h; bestVideo = f; }
+            } else if (mime.contains(QStringLiteral("audio"))) {
+                const int br = f.value(QStringLiteral("bitrate")).toInt();
+                if (br > bestAudioBitrate) { bestAudioBitrate = br; bestAudio = f; }
+            }
         }
-        chosen = best;
-    }
 
-    if (chosen.isEmpty()) {
-        emit failed(videoId, tr("No downloadable streams (a solver may be required)"));
+        if (!bestVideo.isEmpty() && !bestAudio.isEmpty()) {
+            const QJsonObject details = player.value(QStringLiteral("videoDetails")).toObject();
+            const QString title = details.value(QStringLiteral("title")).toString();
+            const QString author = details.value(QStringLiteral("author")).toString();
+            const qint64 duration = details.value(QStringLiteral("lengthSeconds")).toString().toLongLong();
+            QString thumbnail;
+            const QJsonArray thumbs = details.value(QStringLiteral("thumbnail")).toObject()
+                                          .value(QStringLiteral("thumbnails")).toArray();
+            if (!thumbs.isEmpty())
+                thumbnail = thumbs.last().toObject().value(QStringLiteral("url")).toString();
+
+            const QString quality = bestVideo.value(QStringLiteral("qualityLabel")).toString();
+            const QString vMime = bestVideo.value(QStringLiteral("mimeType")).toString();
+            const QString container = vMime.contains(QStringLiteral("webm")) ? QStringLiteral("webm")
+                                    : QStringLiteral("mp4");
+            emit resolvedAdaptive(videoId, title, author, duration, thumbnail,
+                                  bestVideo.value(QStringLiteral("url")).toString(),
+                                  bestAudio.value(QStringLiteral("url")).toString(),
+                                  quality, container);
+            return;
+        }
+
+        emit failed(videoId, tr("No complete stream"));
         return;
     }
 

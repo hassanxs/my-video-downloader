@@ -60,6 +60,10 @@ private slots:
                            const QString &directUrl, const QString &mimeType,
                            const QString &qualityLabel, const QString &container);
     void onYouTubeFailed(const QString &videoId, const QString &error);
+    void onYouTubeAdaptive(const QString &videoId, const QString &title, const QString &author,
+                           qint64 durationSeconds, const QString &thumbnail,
+                           const QString &videoUrl, const QString &audioUrl,
+                           const QString &qualityLabel, const QString &container);
     void onParserResolved(const QString &serviceId, const QUrl &source, const QString &title,
                           const QString &author, const QString &thumbnail, const QString &directUrl,
                           const QString &mimeType, const QString &quality, const QString &container);

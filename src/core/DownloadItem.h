@@ -29,6 +29,7 @@ class DownloadItem : public QObject
     Q_PROPERTY(StreamType streamType READ streamType NOTIFY changed)
     Q_PROPERTY(qint64 durationSeconds READ durationSeconds NOTIFY changed)
     Q_PROPERTY(QString headers READ headers NOTIFY changed)
+    Q_PROPERTY(QString secondaryUrl READ secondaryUrl NOTIFY changed)
 
 public:
     enum State {
@@ -44,7 +45,8 @@ public:
     enum StreamType {
         Progressive,
         Hls,
-        Dash
+        Dash,
+        Adaptive
     };
     Q_ENUM(StreamType)
 
@@ -85,6 +87,8 @@ public:
     void setDurationSeconds(qint64 v) { if (m_durationSeconds == v) return; m_durationSeconds = v; emit changed(); }
     QString headers() const { return m_headers; }
     void setHeaders(const QString &h) { if (m_headers == h) return; m_headers = h; emit changed(); }
+    QString secondaryUrl() const { return m_secondaryUrl; }
+    void setSecondaryUrl(const QString &u) { if (m_secondaryUrl == u) return; m_secondaryUrl = u; emit changed(); }
 
     QVariantMap toMap() const;
     static DownloadItem *fromMap(const QVariantMap &map, QObject *parent = nullptr);
@@ -109,5 +113,6 @@ private:
     StreamType m_streamType = Progressive;
     qint64 m_durationSeconds = 0;
     QString m_headers;
+    QString m_secondaryUrl;
     QDateTime m_createdAt;
 };

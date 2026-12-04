@@ -39,6 +39,15 @@ signals:
                   const QString &mimeType,
                   const QString &qualityLabel,
                   const QString &container);
+    void resolvedAdaptive(const QString &videoId,
+                          const QString &title,
+                          const QString &author,
+                          qint64 durationSeconds,
+                          const QString &thumbnail,
+                          const QString &videoUrl,
+                          const QString &audioUrl,
+                          const QString &qualityLabel,
+                          const QString &container);
     void failed(const QString &videoId, const QString &error);
 
 private slots:

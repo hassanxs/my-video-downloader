@@ -9,10 +9,10 @@
 #include <QStandardPaths>
 #include <QRegularExpression>
 
-FfmpegTask::FfmpegTask(DownloadItem *item, const QString &inputUrl, bool dash, QObject *parent)
+FfmpegTask::FfmpegTask(DownloadItem *item, const QStringList &inputUrls, bool dash, QObject *parent)
     : QObject(parent)
     , m_item(item)
-    , m_input(inputUrl)
+    , m_inputs(inputUrls)
     , m_dash(dash)
 {
 }
@@ -71,8 +71,9 @@ void FfmpegTask::start()
          << QStringLiteral("-progress") << QStringLiteral("pipe:1");
     if (!m_item->headers().isEmpty())
         args << QStringLiteral("-headers") << m_item->headers();
-    args << QStringLiteral("-i") << m_input
-         << QStringLiteral("-c") << QStringLiteral("copy")
+    for (const QString &input : m_inputs)
+        args << QStringLiteral("-i") << input;
+    args << QStringLiteral("-c") << QStringLiteral("copy")
          << QStringLiteral("-bsf:a") << QStringLiteral("aac_adtstoasc")
          << QStringLiteral("-y") << output;
     if (m_dash)
