@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64, generator: Ninja }
+          - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja }
+          - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: gcc_64,            generator: Ninja }
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ninja-build cmake pkg-config \
+            libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev \
+            libdbus-1-dev libfontconfig1-dev libfreetype6-dev
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.0
+          host: ${{ matrix.qt-host }}
+          target: ${{ matrix.qt-target }}
+          arch: ${{ matrix.arch }}
+          modules: qtwebengine qtsql
+          cache: true
+
+      - name: Configure
+        run: cmake -S . -B build -G "${{ matrix.generator }}" -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.name }}
+          path: build/
+          retention-days: 7

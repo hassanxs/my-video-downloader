@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64 }
+          - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64 }
+          - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: gcc_64 }
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ninja-build cmake pkg-config \
+            libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev \
+            libdbus-1-dev libfontconfig1-dev libfreetype6-dev
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.0
+          host: ${{ matrix.qt-host }}
+          target: ${{ matrix.qt-target }}
+          arch: ${{ matrix.arch }}
+          modules: qtwebengine qtsql
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      # M9 will add signing/notarization and per-package generators.
+      - name: Package
+        run: cmake --build build --config Release --target package || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.name }}
+          path: |
+            build/_CPack_Packages/**/*
+            build/*.msi
+            build/*.dmg
+            build/*.deb
+            build/*.rpm
+            build/*.AppImage
+          if-no-files-found: ignore
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: artifacts/**/*.*

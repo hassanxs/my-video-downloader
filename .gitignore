@@ -1,0 +1,56 @@
+# Build
+build/
+out/
+cmake-build-*/
+.cmake/
+CMakeUserPresets.json
+compile_commands.json
+.cache/
+.ccache/
+
+# Qt
+.qmlcache/
+qmlcachegen*
+*.qmlc
+*.jsc
+automation.pref
+
+# C/C++
+*.obj
+*.o
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.dSYM/
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+
+# CPack / installers
+_CPack_Packages/
+*.msi
+*.msix
+*.dmg
+*.pkg
+*.deb
+*.rpm
+*.AppImage
+*.tar.Z
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.pro.user
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Study-only vendor artifacts (never publish)
+reference-solver-scripts/

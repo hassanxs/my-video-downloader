@@ -1,0 +1,107 @@
+cmake_minimum_required(VERSION 3.21)
+project(my-video-downloader VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS
+    Core
+    Gui
+    Qml
+    Quick
+    QuickControls2
+    WebEngineQuick
+    Sql
+    Network
+)
+
+qt_standard_project_setup(REQUIRES 6.8)
+
+set(MVD_SOURCES
+    src/main.cpp
+)
+
+qt_add_executable(my-video-downloader ${MVD_SOURCES})
+
+set_source_files_properties(qml/Theme/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+qt_add_qml_module(my-video-downloader
+    URI MyVideoDownloader
+    VERSION 1.0
+    QML_FILES
+        qml/Main.qml
+        qml/Theme/Theme.qml
+    RESOURCES
+        resources/icons/app-icon.svg
+)
+
+target_link_libraries(my-video-downloader PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::WebEngineQuick
+    Qt6::Sql
+    Qt6::Network
+)
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set_target_properties(my-video-downloader PROPERTIES WIN32_EXECUTABLE OFF)
+else()
+    set_target_properties(my-video-downloader PROPERTIES WIN32_EXECUTABLE ON)
+endif()
+set_target_properties(my-video-downloader PROPERTIES MACOSX_BUNDLE ON)
+
+# --- Windows runtime deployment (windeployqt) --------------------------------
+if(WIN32)
+    find_program(WINDEPLOYQT_EXECUTABLE
+        NAMES windeployqt windeployqt.exe
+        HINTS "${QT6_INSTALL_PREFIX}/bin" "${CMAKE_PREFIX_PATH}/bin"
+        DOC "Path to windeployqt")
+    if(WINDEPLOYQT_EXECUTABLE)
+        set(WINDEPLOYQT_FLAGS --no-translations --qmldir "${CMAKE_SOURCE_DIR}/qml")
+        if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+            list(APPEND WINDEPLOYQT_FLAGS --debug)
+        else()
+            list(APPEND WINDEPLOYQT_FLAGS --release)
+        endif()
+        add_custom_target(deploy
+            COMMAND "${WINDEPLOYQT_EXECUTABLE}" ${WINDEPLOYQT_FLAGS} "$<TARGET_FILE:my-video-downloader>"
+            DEPENDS my-video-downloader
+            COMMENT "windeployqt: deploy Qt runtime next to the executable"
+            VERBATIM)
+    endif()
+endif()
+
+# --- Tests (M2+) -------------------------------------------------------------
+enable_testing()
+
+# --- Install / package -------------------------------------------------------
+include(InstallRequiredSystemLibraries)
+install(TARGETS my-video-downloader
+    BUNDLE DESTINATION .
+    RUNTIME DESTINATION bin
+)
+
+set(CPACK_PACKAGE_NAME "My Video Downloader")
+set(CPACK_PACKAGE_VENDOR "hassanxs")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
+set(CPACK_PACKAGE_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
+set(CPACK_PACKAGE_VERSION_MINOR ${PROJECT_VERSION_MINOR})
+set(CPACK_PACKAGE_VERSION_PATCH ${PROJECT_VERSION_PATCH})
+if(WIN32)
+    set(CPACK_GENERATOR "WIX;ZIP")
+elseif(APPLE)
+    set(CPACK_GENERATOR "DragNDrop;TGZ")
+else()
+    set(CPACK_GENERATOR "DEB;RPM;TGZ")
+endif()
+include(CPack)

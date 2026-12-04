@@ -1,0 +1,34 @@
+Third-party notices
+====================
+
+My Video Downloader is MIT-licensed, but it builds on third-party components.
+Each keeps its own licence; this file records them. Versions are pinned in the
+build files (CMake/vcpkg/Conan).
+
+Runtime / build components
+--------------------------
+
+* Qt 6.8 LTS — LGPL v3 (https://www.qt.io/)
+  Modules: Core, Gui, Qml, Quick, Quick Controls 2, WebEngine, Sql, Network.
+* FFmpeg — LGPL v2.1+ build (no GPL-only codecs) (https://ffmpeg.org/)
+* OpenSSL — Apache-2.0 (https://www.openssl.org/)
+* SQLite — Public Domain (https://www.sqlite.org/)
+* Boost.Asio / Boost.Beast — BSL-1.0 (https://www.boost.org/)
+* RQuickJS — MIT (https://github.com/StefanSalewski/quickjs/ and Qt bindings)
+
+Solver (only when enabled)
+-------------------------
+
+* yt-dlp `ejs` — Unlicense (https://github.com/yt-dlp/ejs)
+* `meriyah` — ISC (https://github.com/meriyah/meriyah)
+* `astring` — MIT (https://github.com/davidbonnet/astring)
+* `bgutils` / bgutil-ytdlp-pot-provider — MIT (https://github.com/Brainicism/bgutil-ytdlp-pot-provider)
+
+Icons / artwork
+---------------
+
+* All icons and artwork in `resources/` are original to this project and MIT
+  licensed, unless a file header says otherwise.
+
+Note: no assets, scripts or configuration from 4kdownload.com / OpenMedia are
+included in this repository.
