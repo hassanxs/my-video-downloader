@@ -8,6 +8,9 @@
 #include "services/VimeoParser.h"
 #include "services/OEmbedMetadataParser.h"
 #include "services/StubParser.h"
+#include "services/SoundCloudParser.h"
+#include "services/BilibiliParser.h"
+#include "services/TikTokParser.h"
 
 #include <QNetworkAccessManager>
 #include <QDir>
@@ -47,15 +50,14 @@ void DownloadManager::setupParsers()
 {
     // Full resolvers
     m_parsers->addParser(new VimeoParser(m_nam, m_parsers));
+    m_parsers->addParser(new SoundCloudParser(m_nam, m_parsers));
+    m_parsers->addParser(new BilibiliParser(m_nam, m_parsers));
+    m_parsers->addParser(new TikTokParser(m_nam, m_parsers));
 
     // oEmbed-based metadata / photo resolvers
     m_parsers->addParser(new OEmbedMetadataParser(
         { QStringLiteral("flickr"), { QStringLiteral("flickr.com") },
           QStringLiteral("https://www.flickr.com/services/oembed/?format=json&url={url}") },
-        m_nam, m_parsers));
-    m_parsers->addParser(new OEmbedMetadataParser(
-        { QStringLiteral("tiktok"), { QStringLiteral("tiktok.com") },
-          QStringLiteral("https://www.tiktok.com/oembed?url={url}") },
         m_nam, m_parsers));
     m_parsers->addParser(new OEmbedMetadataParser(
         { QStringLiteral("facebook"), { QStringLiteral("facebook.com"), QStringLiteral("fb.watch") },
@@ -68,10 +70,8 @@ void DownloadManager::setupParsers()
 
     // Not implemented yet (recognised so the UI can report it clearly)
     const QList<QPair<QString, QStringList>> stubs = {
-        { QStringLiteral("soundcloud"), { QStringLiteral("soundcloud.com") } },
         { QStringLiteral("rumble"), { QStringLiteral("rumble.com") } },
         { QStringLiteral("twitch"), { QStringLiteral("twitch.tv") } },
-        { QStringLiteral("bilibili"), { QStringLiteral("bilibili.com"), QStringLiteral("b23.tv") } },
         { QStringLiteral("likee"), { QStringLiteral("likee.com"), QStringLiteral("likee.video") } },
         { QStringLiteral("niconico"), { QStringLiteral("nicovideo.jp") } },
         { QStringLiteral("naver"), { QStringLiteral("blog.naver.com"), QStringLiteral("tv.naver.com") } },
@@ -204,7 +204,16 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
                                        const QString &mimeType, const QString &quality,
                                        const QString &container)
 {
-    Q_UNUSED(serviceId); Q_UNUSED(author); Q_UNUSED(thumbnail); Q_UNUSED(mimeType);
+    Q_UNUSED(serviceId); Q_UNUSED(author); Q_UNUSED(thumbnail);
+
+    const QString mime = mimeType.toLower();
+    if (mime.contains(QLatin1String("mpegurl")) || mime.contains(QLatin1String("mp2t"))
+        || mime.contains(QLatin1String("dash")) || container == QLatin1String("m3u8")
+        || container == QLatin1String("mpd")) {
+        emit toast(tr("Media"), tr("%1 requires the media pipeline (HLS/DASH)").arg(serviceId),
+                   QStringLiteral("error"));
+        return;
+    }
 
     QString base = title;
     if (base.isEmpty()) base = source.fileName();

@@ -49,6 +49,12 @@ set(MVD_SOURCES
     src/services/VimeoParser.h
     src/services/OEmbedMetadataParser.h
     src/services/StubParser.h
+    src/services/SoundCloudParser.h
+    src/services/SoundCloudParser.cpp
+    src/services/BilibiliParser.h
+    src/services/BilibiliParser.cpp
+    src/services/TikTokParser.h
+    src/services/TikTokParser.cpp
 )
 
 qt_add_executable(my-video-downloader ${MVD_SOURCES})
