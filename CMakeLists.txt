@@ -26,6 +26,12 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 set(MVD_SOURCES
     src/main.cpp
+    src/core/DownloadItem.cpp
+    src/core/DownloadTask.cpp
+    src/core/Settings.cpp
+    src/core/Database.cpp
+    src/core/DownloadManager.cpp
+    src/core/DownloadListModel.cpp
 )
 
 qt_add_executable(my-video-downloader ${MVD_SOURCES})
@@ -38,6 +44,30 @@ qt_add_qml_module(my-video-downloader
     QML_FILES
         qml/Main.qml
         qml/Theme/Theme.qml
+        qml/NotificationStack.qml
+        qml/components/AppCheckBox.qml
+        qml/components/AppMenu.qml
+        qml/components/AppMenuItem.qml
+        qml/components/AppPopup.qml
+        qml/components/AppProgressBar.qml
+        qml/components/AppSearchBox.qml
+        qml/components/AppSpinner.qml
+        qml/components/AppSwitch.qml
+        qml/components/AppTextField.qml
+        qml/components/AboutDialog.qml
+        qml/components/IconButton.qml
+        qml/components/MessageDialog.qml
+        qml/components/PasteDialog.qml
+        qml/components/PrimaryButton.qml
+        qml/components/SecondaryButton.qml
+        qml/components/TabLink.qml
+        qml/views/Browser.qml
+        qml/views/ControlPanel.qml
+        qml/views/LicenseDialog.qml
+        qml/views/MediaItemDelegate.qml
+        qml/views/MediaList.qml
+        qml/views/MediaListHeader.qml
+        qml/views/SettingsDialog.qml
     RESOURCES
         resources/icons/app-icon.svg
 )

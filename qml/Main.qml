@@ -14,57 +14,119 @@ ApplicationWindow {
     title: qsTr("My Video Downloader")
     color: Theme.background
 
+    property int viewIndex: 0 // 0 = media list, 1 = browser
+
     menuBar: MenuBar {
         Menu {
             title: qsTr("File")
-            Action { text: qsTr("Quit"); onTriggered: Qt.quit() }
+            MenuItem { text: qsTr("Paste Link"); onTriggered: pasteDialog.open() }
+            MenuSeparator {}
+            MenuItem { text: qsTr("Quit"); onTriggered: Qt.quit() }
         }
-        Menu { title: qsTr("Edit") }
-        Menu { title: qsTr("View") }
-        Menu { title: qsTr("Tools") }
-        Menu { title: qsTr("Help") }
+        Menu {
+            title: qsTr("Edit")
+            MenuItem { text: qsTr("Preferences"); onTriggered: settingsDialog.open() }
+        }
+        Menu {
+            title: qsTr("View")
+            MenuItem { text: qsTr("Media List"); onTriggered: window.viewIndex = 0 }
+            MenuItem { text: qsTr("Browser"); onTriggered: window.viewIndex = 1 }
+        }
+        Menu {
+            title: qsTr("Tools")
+            MenuItem { text: qsTr("Control Panel"); onTriggered: controlPanel.open() }
+            MenuItem { text: qsTr("Check For Updates"); onTriggered: notif.push("info", qsTr("Updates"), qsTr("You are on the latest version.")) }
+        }
+        Menu {
+            title: qsTr("Help")
+            MenuItem { text: qsTr("License"); onTriggered: licenseDialog.open() }
+            MenuItem { text: qsTr("About"); onTriggered: aboutDialog.open() }
+        }
     }
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        // Toolbar (64 px)
-        Rectangle {
+        // ---- Toolbar --------------------------------------------------------
+        RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.toolbarHeight
-            color: Theme.surface
+            anchors.leftMargin: Theme.spaceM
+            anchors.rightMargin: Theme.spaceM
+            spacing: Theme.spaceS
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Theme.spaceM
-                anchors.rightMargin: Theme.spaceM
-                spacing: Theme.spaceS
+            Rectangle {
+                Layout.alignment: Qt.AlignVCenter
+                width: parent.height - 16
+                height: width
+                radius: 6
+                color: Theme.primary
+            }
 
-                Button {
-                    text: qsTr("Paste Link")
-                    implicitHeight: 40
-                }
-                Item { Layout.fillWidth: true }
-                Button {
-                    text: qsTr("Preferences")
-                    implicitHeight: 40
-                }
+            PrimaryButton {
+                text: qsTr("Paste Link")
+                onClicked: pasteDialog.open()
+            }
+
+            AppSwitch {
+                text: qsTr("Enable Smart Mode to download links in one click")
+                checked: settings.smartMode
+                onToggled: settings.smartMode = checked
+            }
+
+            Item { Layout.fillWidth: true }
+
+            IconButton {
+                icon.name: "preferences"
+                text: qsTr("Preferences")
+                onClicked: settingsDialog.open()
+            }
+            IconButton {
+                icon.name: "control-panel"
+                text: qsTr("Control Panel")
+                onClicked: controlPanel.open()
             }
         }
 
-        // Content
-        Rectangle {
+        // ---- Content --------------------------------------------------------
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: Theme.background
+            currentIndex: window.viewIndex
 
-            Label {
-                anchors.centerIn: parent
-                color: Theme.textSecondary
-                font.pixelSize: Theme.h2
-                text: qsTr("No items to see yet")
-            }
+            MediaList {}
+            Browser {}
         }
+    }
+
+    // ---- Overlays -----------------------------------------------------------
+    NotificationStack {
+        id: notif
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Theme.spaceL
+    }
+
+    Popup {
+        id: controlPanel
+        modal: false
+        width: Theme.controlPanelWidth
+        height: parent.height
+        x: parent.width - width
+        y: 0
+        padding: 0
+        closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+        background: Rectangle { color: "transparent" }
+        ControlPanel { anchors.fill: parent }
+    }
+
+    PasteDialog { id: pasteDialog }
+    SettingsDialog { id: settingsDialog }
+    LicenseDialog { id: licenseDialog }
+    AboutDialog { id: aboutDialog }
+
+    Component.onCompleted: {
+        downloadManager.toast.connect(notif.push)
     }
 }

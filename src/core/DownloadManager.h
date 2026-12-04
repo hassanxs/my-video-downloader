@@ -1,0 +1,63 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QList>
+#include <QUrl>
+
+class DownloadItem;
+class DownloadTask;
+class Settings;
+class Database;
+class QNetworkAccessManager;
+
+class DownloadManager : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(int count READ count NOTIFY itemsChanged)
+    Q_PROPERTY(int activeCount READ activeCount NOTIFY itemsChanged)
+public:
+    explicit DownloadManager(Settings *settings, Database *database, QObject *parent = nullptr);
+    ~DownloadManager() override;
+
+    int count() const { return m_items.size(); }
+    int activeCount() const;
+
+    QList<DownloadItem*> items() const { return m_items; }
+    DownloadItem *find(const QString &id) const;
+
+    Q_INVOKABLE void pasteUrl(const QString &url);
+    Q_INVOKABLE void pause(const QString &id);
+    Q_INVOKABLE void resume(const QString &id);
+    Q_INVOKABLE void cancel(const QString &id);
+    Q_INVOKABLE void remove(const QString &id);
+    Q_INVOKABLE void redownload(const QString &id);
+    Q_INVOKABLE void openFolder(const QString &id);
+    Q_INVOKABLE void clearFinished();
+
+    bool loadPersisted();
+    void saveAll();
+
+signals:
+    void itemsChanged();
+    void itemAdded(DownloadItem *item);
+    void itemRemoved(const QString &id);
+    void itemChanged(DownloadItem *item);
+    void toast(const QString &title, const QString &message, const QString &type);
+
+private slots:
+    void onTaskFinished(DownloadTask *task);
+    void onTaskFailed(DownloadTask *task, const QString &error);
+    void onTaskProgress(DownloadTask *task);
+    void scheduleNext();
+
+private:
+    DownloadTask *createTask(DownloadItem *item);
+    QString uniqueFileName(const QString &folder, const QString &name) const;
+
+    Settings *m_settings = nullptr;
+    Database *m_database = nullptr;
+    QNetworkAccessManager *m_nam = nullptr;
+    QList<DownloadItem*> m_items;
+    QList<DownloadTask*> m_tasks;
+};

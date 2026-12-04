@@ -1,0 +1,124 @@
+#include "Database.h"
+#include "DownloadItem.h"
+
+#include <QSqlDatabase>
+#include <QSqlQuery>
+#include <QSqlError>
+#include <QVariant>
+#include <QDebug>
+
+Database::Database(QObject *parent)
+    : QObject(parent)
+{
+}
+
+Database::~Database()
+{
+    close();
+}
+
+bool Database::open(const QString &path)
+{
+    m_path = path;
+    QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
+                                                QStringLiteral("myvideodownloader"));
+    db.setDatabaseName(path);
+    if (!db.open()) {
+        qWarning() << "Database: cannot open" << path << db.lastError().text();
+        return false;
+    }
+    m_open = createSchema();
+    return m_open;
+}
+
+void Database::close()
+{
+    if (m_open) {
+        QSqlDatabase::database(QStringLiteral("myvideodownloader")).close();
+        QSqlDatabase::removeDatabase(QStringLiteral("myvideodownloader"));
+        m_open = false;
+    }
+}
+
+bool Database::createSchema()
+{
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    const QString sql = QStringLiteral(
+        "CREATE TABLE IF NOT EXISTS download_items ("
+        " id TEXT PRIMARY KEY,"
+        " url TEXT,"
+        " title TEXT,"
+        " fileName TEXT,"
+        " folder TEXT,"
+        " state INTEGER,"
+        " bytesReceived INTEGER,"
+        " bytesTotal INTEGER,"
+        " format TEXT,"
+        " quality TEXT,"
+        " errorMessage TEXT,"
+        " createdAt TEXT"
+        ")");
+    if (!q.exec(sql)) {
+        qWarning() << "Database: schema error" << q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool Database::saveItem(DownloadItem *item)
+{
+    if (!m_open) return false;
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    q.prepare(QStringLiteral(
+        "INSERT OR REPLACE INTO download_items "
+        "(id,url,title,fileName,folder,state,bytesReceived,bytesTotal,format,quality,errorMessage,createdAt) "
+        "VALUES (:id,:url,:title,:fileName,:folder,:state,:bytesReceived,:bytesTotal,:format,:quality,:errorMessage,:createdAt)"));
+    q.bindValue(QStringLiteral(":id"), item->id());
+    q.bindValue(QStringLiteral(":url"), item->url());
+    q.bindValue(QStringLiteral(":title"), item->title());
+    q.bindValue(QStringLiteral(":fileName"), item->fileName());
+    q.bindValue(QStringLiteral(":folder"), item->folder());
+    q.bindValue(QStringLiteral(":state"), int(item->state()));
+    q.bindValue(QStringLiteral(":bytesReceived"), item->bytesReceived());
+    q.bindValue(QStringLiteral(":bytesTotal"), item->bytesTotal());
+    q.bindValue(QStringLiteral(":format"), item->format());
+    q.bindValue(QStringLiteral(":quality"), item->quality());
+    q.bindValue(QStringLiteral(":errorMessage"), item->errorMessage());
+    q.bindValue(QStringLiteral(":createdAt"), item->createdAt().toString(Qt::ISODate));
+    if (!q.exec()) {
+        qWarning() << "Database: save error" << q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool Database::removeItem(const QString &id)
+{
+    if (!m_open) return false;
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    q.prepare(QStringLiteral("DELETE FROM download_items WHERE id = :id"));
+    q.bindValue(QStringLiteral(":id"), id);
+    return q.exec();
+}
+
+QVariantList Database::loadItems()
+{
+    QVariantList result;
+    if (!m_open) return result;
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    if (!q.exec(QStringLiteral("SELECT * FROM download_items ORDER BY createdAt DESC")))
+        return result;
+    const QStringList cols = QStringList()
+        << QStringLiteral("id") << QStringLiteral("url") << QStringLiteral("title")
+        << QStringLiteral("fileName") << QStringLiteral("folder") << QStringLiteral("state")
+        << QStringLiteral("bytesReceived") << QStringLiteral("bytesTotal")
+        << QStringLiteral("format") << QStringLiteral("quality")
+        << QStringLiteral("errorMessage") << QStringLiteral("createdAt");
+    while (q.next()) {
+        QVariantMap m;
+        for (const QString &c : cols)
+            m.insert(c, q.value(c));
+        result.append(m);
+    }
+    return result;
+}

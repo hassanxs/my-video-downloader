@@ -3,8 +3,17 @@
 #include <QIcon>
 #include <QUrl>
 #include <QQmlError>
+#include <QQmlContext>
+#include <QQuickStyle>
 #include <QtGlobal>
+#include <QStandardPaths>
+#include <QDir>
 #include <cstdio>
+
+#include "core/Settings.h"
+#include "core/Database.h"
+#include "core/DownloadManager.h"
+#include "core/DownloadListModel.h"
 
 static void messageHandler(QtMsgType, const QMessageLogContext &, const QString &msg)
 {
@@ -16,6 +25,9 @@ int main(int argc, char *argv[])
 {
     qInstallMessageHandler(messageHandler);
 
+    // Use the non-native Basic style so custom backgrounds/indicators work.
+    QQuickStyle::setStyle(QStringLiteral("Basic"));
+
     QGuiApplication::setApplicationName(QStringLiteral("My Video Downloader"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("My Video Downloader"));
     QGuiApplication::setOrganizationName(QStringLiteral("hassanxs"));
@@ -24,7 +36,23 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/qt/qml/MyVideoDownloader/resources/icons/app-icon.svg")));
 
+    // --- Core services -------------------------------------------------------
+    Settings settings;
+    Database database;
+    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(dataDir);
+    database.open(dataDir + QStringLiteral("/library.db"));
+
+    DownloadManager manager(&settings, &database);
+    DownloadListModel model(&manager);
+    manager.loadPersisted();
+
+    // --- Engine --------------------------------------------------------------
     QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
+    engine.rootContext()->setContextProperty(QStringLiteral("downloadManager"), &manager);
+    engine.rootContext()->setContextProperty(QStringLiteral("downloadModel"), &model);
+
     QObject::connect(&engine, &QQmlApplicationEngine::warnings, [](const QList<QQmlError> &warnings) {
         for (const QQmlError &w : warnings)
             fprintf(stderr, "QML: %s\n", qPrintable(w.toString()));
