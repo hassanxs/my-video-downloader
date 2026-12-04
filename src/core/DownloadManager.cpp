@@ -3,6 +3,7 @@
 #include "DownloadTask.h"
 #include "Settings.h"
 #include "Database.h"
+#include "youtube/YouTubeEngine.h"
 
 #include <QNetworkAccessManager>
 #include <QDir>
@@ -18,7 +19,10 @@ DownloadManager::DownloadManager(Settings *settings, Database *database, QObject
     , m_settings(settings)
     , m_database(database)
     , m_nam(new QNetworkAccessManager(this))
+    , m_youtube(new YouTubeEngine(m_nam, this))
 {
+    connect(m_youtube, &YouTubeEngine::resolved, this, &DownloadManager::onYouTubeResolved);
+    connect(m_youtube, &YouTubeEngine::failed, this, &DownloadManager::onYouTubeFailed);
     connect(m_settings, &Settings::maxConcurrentDownloadsChanged,
             this, &DownloadManager::scheduleNext);
 }
@@ -67,21 +71,36 @@ static QString deriveFileName(const QUrl &url)
 
 void DownloadManager::pasteUrl(const QString &url)
 {
-    const QUrl u(url.trimmed());
+    const QString trimmed = url.trimmed();
+    const QUrl u(trimmed);
     if (!u.isValid() || u.scheme().isEmpty()) {
         emit toast(tr("Invalid link"), tr("The link is not valid."), QStringLiteral("error"));
         return;
     }
 
+    if (m_youtube->isYouTubeUrl(trimmed)) {
+        emit toast(tr("Resolving"), tr("Fetching video info…"), QStringLiteral("info"));
+        m_youtube->resolve(trimmed);
+        return;
+    }
+
+    enqueue(u.toString(), deriveFileName(u), QStringLiteral("mp4"), QString());
+    emit toast(tr("Added"), tr("Download queued."), QStringLiteral("info"));
+}
+
+DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
+                                       const QString &format, const QString &quality)
+{
     const QString folder = m_settings->downloadFolder();
-    const QString fileName = uniqueFileName(folder, deriveFileName(u));
+    const QString fileName = uniqueFileName(folder, title);
 
     auto *item = new DownloadItem(this);
-    item->setUrl(u.toString());
+    item->setUrl(url);
     item->setTitle(fileName);
     item->setFileName(fileName);
     item->setFolder(folder);
-    item->setFormat(QStringLiteral("mp4"));
+    item->setFormat(format);
+    item->setQuality(quality);
 
     m_items.prepend(item);
     emit itemAdded(item);
@@ -94,7 +113,27 @@ void DownloadManager::pasteUrl(const QString &url)
     });
 
     scheduleNext();
-    emit toast(tr("Added"), tr("Download queued."), QStringLiteral("info"));
+    return item;
+}
+
+void DownloadManager::onYouTubeResolved(const QString &videoId, const QString &title,
+                                        const QString &author, qint64 durationSeconds,
+                                        const QString &thumbnail, const QString &directUrl,
+                                        const QString &mimeType, const QString &qualityLabel,
+                                        const QString &container)
+{
+    Q_UNUSED(videoId); Q_UNUSED(author); Q_UNUSED(durationSeconds);
+    Q_UNUSED(thumbnail); Q_UNUSED(mimeType);
+
+    const QString niceTitle = sanitizeFileName(title.isEmpty() ? QStringLiteral("youtube_video") : title);
+    enqueue(directUrl, niceTitle, container, qualityLabel);
+    emit toast(tr("Added"), title, QStringLiteral("info"));
+}
+
+void DownloadManager::onYouTubeFailed(const QString &videoId, const QString &error)
+{
+    Q_UNUSED(videoId);
+    emit toast(tr("YouTube"), error, QStringLiteral("error"));
 }
 
 void DownloadManager::scheduleNext()

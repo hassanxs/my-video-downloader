@@ -32,6 +32,7 @@ set(MVD_SOURCES
     src/core/Database.cpp
     src/core/DownloadManager.cpp
     src/core/DownloadListModel.cpp
+    src/youtube/YouTubeEngine.cpp
 )
 
 qt_add_executable(my-video-downloader ${MVD_SOURCES})
@@ -71,6 +72,8 @@ qt_add_qml_module(my-video-downloader
     RESOURCES
         resources/icons/app-icon.svg
 )
+
+target_include_directories(my-video-downloader PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
 target_link_libraries(my-video-downloader PRIVATE
     Qt6::Core

@@ -9,6 +9,7 @@ class DownloadItem;
 class DownloadTask;
 class Settings;
 class Database;
+class YouTubeEngine;
 class QNetworkAccessManager;
 
 class DownloadManager : public QObject
@@ -50,14 +51,22 @@ private slots:
     void onTaskFailed(DownloadTask *task, const QString &error);
     void onTaskProgress(DownloadTask *task);
     void scheduleNext();
+    void onYouTubeResolved(const QString &videoId, const QString &title, const QString &author,
+                           qint64 durationSeconds, const QString &thumbnail,
+                           const QString &directUrl, const QString &mimeType,
+                           const QString &qualityLabel, const QString &container);
+    void onYouTubeFailed(const QString &videoId, const QString &error);
 
 private:
     DownloadTask *createTask(DownloadItem *item);
+    DownloadItem *enqueue(const QString &url, const QString &title, const QString &format,
+                          const QString &quality);
     QString uniqueFileName(const QString &folder, const QString &name) const;
 
     Settings *m_settings = nullptr;
     Database *m_database = nullptr;
     QNetworkAccessManager *m_nam = nullptr;
+    YouTubeEngine *m_youtube = nullptr;
     QList<DownloadItem*> m_items;
     QList<DownloadTask*> m_tasks;
 };
