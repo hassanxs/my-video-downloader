@@ -23,6 +23,9 @@ class DownloadItem : public QObject
     Q_PROPERTY(qint64 speed READ speed NOTIFY changed)
     Q_PROPERTY(QString format READ format NOTIFY changed)
     Q_PROPERTY(QString quality READ quality NOTIFY changed)
+    Q_PROPERTY(QString thumbnailUrl READ thumbnailUrl NOTIFY changed)
+    Q_PROPERTY(QString author READ author NOTIFY changed)
+    Q_PROPERTY(QString serviceId READ serviceId NOTIFY changed)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY changed)
     Q_PROPERTY(QDateTime createdAt READ createdAt CONSTANT)
     Q_PROPERTY(State state READ state NOTIFY changed)
@@ -68,6 +71,9 @@ public:
     qint64 speed() const { return m_speed; }
     QString format() const { return m_format; }
     QString quality() const { return m_quality; }
+    QString thumbnailUrl() const { return m_thumbnailUrl; }
+    QString author() const { return m_author; }
+    QString serviceId() const { return m_serviceId; }
     QString errorMessage() const { return m_errorMessage; }
     QDateTime createdAt() const { return m_createdAt; }
 
@@ -81,6 +87,9 @@ public:
     void setSpeed(qint64 v) { if (m_speed == v) return; m_speed = v; emit changed(); }
     void setFormat(const QString &f) { if (m_format == f) return; m_format = f; emit changed(); }
     void setQuality(const QString &q) { if (m_quality == q) return; m_quality = q; emit changed(); }
+    void setThumbnailUrl(const QString &u) { if (m_thumbnailUrl == u) return; m_thumbnailUrl = u; emit changed(); }
+    void setAuthor(const QString &a) { if (m_author == a) return; m_author = a; emit changed(); }
+    void setServiceId(const QString &s) { if (m_serviceId == s) return; m_serviceId = s; emit changed(); }
     void setErrorMessage(const QString &e) { if (m_errorMessage == e) return; m_errorMessage = e; emit changed(); }
     StreamType streamType() const { return m_streamType; }
     void setStreamType(StreamType t) { if (m_streamType == t) return; m_streamType = t; emit changed(); }
@@ -112,6 +121,9 @@ private:
     double  m_manualProgress = -1.0;
     QString m_format;
     QString m_quality;
+    QString m_thumbnailUrl;
+    QString m_author;
+    QString m_serviceId;
     QString m_errorMessage;
     StreamType m_streamType = Progressive;
     qint64 m_durationSeconds = 0;

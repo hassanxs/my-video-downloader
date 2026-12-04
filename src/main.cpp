@@ -14,6 +14,7 @@
 #include "core/Database.h"
 #include "core/DownloadManager.h"
 #include "core/DownloadListModel.h"
+#include "core/MediaProxyModel.h"
 #include "AppActions.h"
 
 static void messageHandler(QtMsgType, const QMessageLogContext &, const QString &msg)
@@ -46,6 +47,8 @@ int main(int argc, char *argv[])
 
     DownloadManager manager(&settings, &database);
     DownloadListModel model(&manager);
+    MediaProxyModel mediaProxy;
+    mediaProxy.setSourceModel(&model);
     manager.loadPersisted();
 
     AppActions appActions;
@@ -55,6 +58,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("downloadManager"), &manager);
     engine.rootContext()->setContextProperty(QStringLiteral("downloadModel"), &model);
+    engine.rootContext()->setContextProperty(QStringLiteral("mediaProxy"), &mediaProxy);
     engine.rootContext()->setContextProperty(QStringLiteral("appActions"), &appActions);
 
     QObject::connect(&engine, &QQmlApplicationEngine::warnings, [](const QList<QQmlError> &warnings) {

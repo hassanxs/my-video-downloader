@@ -2,6 +2,8 @@
 #include "DownloadManager.h"
 #include "DownloadItem.h"
 
+#include <QVariantMap>
+
 DownloadListModel::DownloadListModel(DownloadManager *manager, QObject *parent)
     : QAbstractListModel(parent)
     , m_manager(manager)
@@ -57,10 +59,24 @@ QVariant DownloadListModel::data(const QModelIndex &index, int role) const
     case SpeedRole: return item->speed();
     case FormatRole: return item->format();
     case QualityRole: return item->quality();
+    case ThumbnailRole: return item->thumbnailUrl();
+    case AuthorRole: return item->author();
+    case ServiceIdRole: return item->serviceId();
+    case DurationRole: return item->durationSeconds();
+    case StreamTypeRole: return int(item->streamType());
+    case CreatedAtRole: return item->createdAt();
     case ErrorMessageRole: return item->errorMessage();
     case CaptionUrlRole: return item->captionUrl();
     default: return QVariant();
     }
+}
+
+QVariantMap DownloadListModel::get(int row) const
+{
+    const QList<DownloadItem*> items = m_manager->items();
+    if (row < 0 || row >= items.size())
+        return QVariantMap();
+    return items.at(row)->toMap();
 }
 
 QHash<int, QByteArray> DownloadListModel::roleNames() const
@@ -79,6 +95,12 @@ QHash<int, QByteArray> DownloadListModel::roleNames() const
     roles[SpeedRole] = "speed";
     roles[FormatRole] = "format";
     roles[QualityRole] = "quality";
+    roles[ThumbnailRole] = "thumbnailUrl";
+    roles[AuthorRole] = "author";
+    roles[ServiceIdRole] = "serviceId";
+    roles[DurationRole] = "durationSeconds";
+    roles[StreamTypeRole] = "streamType";
+    roles[CreatedAtRole] = "createdAt";
     roles[ErrorMessageRole] = "errorMessage";
     roles[CaptionUrlRole] = "captionUrl";
     return roles;

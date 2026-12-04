@@ -23,6 +23,12 @@ public:
         SpeedRole,
         FormatRole,
         QualityRole,
+        ThumbnailRole,
+        AuthorRole,
+        ServiceIdRole,
+        DurationRole,
+        StreamTypeRole,
+        CreatedAtRole,
         ErrorMessageRole,
         CaptionUrlRole
     };
@@ -33,6 +39,8 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     int itemCount() const;
+
+    Q_INVOKABLE QVariantMap get(int row) const;
 
 signals:
     void countChanged();

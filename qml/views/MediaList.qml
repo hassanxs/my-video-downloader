@@ -11,46 +11,52 @@ Item {
 
         MediaListHeader {
             Layout.fillWidth: true
+            onCategorySelected: mediaProxy.category = index
         }
 
-        Item {
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-
-            ListView {
-                id: list
-                anchors.fill: parent
-                clip: true
-                model: downloadModel
-                visible: downloadModel.count > 0
-                delegate: MediaItemDelegate {}
-                ScrollBar.vertical: ScrollBar {}
-            }
+            spacing: 0
 
             Item {
-                visible: downloadModel.count === 0
-                anchors.centerIn: parent
-                width: 320
-                height: 180
+                Layout.fillWidth: true
+                Layout.fillHeight: true
 
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 12
+                ListView {
+                    id: list
+                    anchors.fill: parent
+                    clip: true
+                    model: mediaProxy
+                    property string currentId: ""
 
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        width: 96
-                        height: 96
-                        radius: 8
-                        color: Theme.placeholder
+                    delegate: MediaItemDelegate {}
+
+                    ScrollBar.vertical: ScrollBar {}
+
+                    onCurrentIndexChanged: {
+                        currentId = currentIndex >= 0 && currentIndex < count
+                                ? model.idAt(currentIndex)
+                                : ""
                     }
-                    Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: qsTr("No items to see yet")
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.h2
+
+                    EmptyState {
+                        anchors.centerIn: parent
+                        visible: mediaProxy.count === 0
+                        title: downloadModel.count === 0
+                               ? qsTr("No items to see yet")
+                               : qsTr("No matching items")
+                        subtitle: downloadModel.count === 0
+                                  ? qsTr("Paste a link or browse to a supported site.")
+                                  : qsTr("Try a different search or category.")
                     }
                 }
+            }
+
+            MediaDetails {
+                Layout.preferredWidth: 300
+                Layout.fillHeight: true
+                selectedId: list.currentId
             }
         }
     }

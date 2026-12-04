@@ -40,9 +40,29 @@ void Database::close()
     }
 }
 
+static bool ensureColumn(QSqlDatabase &db, const QString &table,
+                         const QString &column, const QString &type)
+{
+    QSqlQuery info(db);
+    if (!info.exec(QStringLiteral("PRAGMA table_info(%1)").arg(table)))
+        return false;
+    while (info.next()) {
+        if (info.value(1).toString() == column)
+            return true;
+    }
+    QSqlQuery alter(db);
+    if (!alter.exec(QStringLiteral("ALTER TABLE %1 ADD COLUMN %2 %3")
+                       .arg(table, column, type))) {
+        qWarning() << "Database: cannot add column" << column << alter.lastError().text();
+        return false;
+    }
+    return true;
+}
+
 bool Database::createSchema()
 {
-    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    QSqlDatabase db = QSqlDatabase::database(QStringLiteral("myvideodownloader"));
+    QSqlQuery q(db);
     const QString sql = QStringLiteral(
         "CREATE TABLE IF NOT EXISTS download_items ("
         " id TEXT PRIMARY KEY,"
@@ -62,6 +82,22 @@ bool Database::createSchema()
         qWarning() << "Database: schema error" << q.lastError().text();
         return false;
     }
+
+    // M6: metadata used by the media list / details panel.
+    const QList<QPair<QString, QString>> columns = {
+        { QStringLiteral("thumbnailUrl"), QStringLiteral("TEXT") },
+        { QStringLiteral("author"), QStringLiteral("TEXT") },
+        { QStringLiteral("serviceId"), QStringLiteral("TEXT") },
+        { QStringLiteral("durationSeconds"), QStringLiteral("INTEGER") },
+        { QStringLiteral("streamType"), QStringLiteral("INTEGER") },
+        { QStringLiteral("secondaryUrl"), QStringLiteral("TEXT") },
+        { QStringLiteral("captionUrl"), QStringLiteral("TEXT") },
+        { QStringLiteral("headers"), QStringLiteral("TEXT") },
+    };
+    for (const auto &c : columns) {
+        if (!ensureColumn(db, QStringLiteral("download_items"), c.first, c.second))
+            return false;
+    }
     return true;
 }
 
@@ -71,8 +107,12 @@ bool Database::saveItem(DownloadItem *item)
     QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
     q.prepare(QStringLiteral(
         "INSERT OR REPLACE INTO download_items "
-        "(id,url,title,fileName,folder,state,bytesReceived,bytesTotal,format,quality,errorMessage,createdAt) "
-        "VALUES (:id,:url,:title,:fileName,:folder,:state,:bytesReceived,:bytesTotal,:format,:quality,:errorMessage,:createdAt)"));
+        "(id,url,title,fileName,folder,state,bytesReceived,bytesTotal,format,quality,"
+        "thumbnailUrl,author,serviceId,durationSeconds,streamType,secondaryUrl,captionUrl,"
+        "headers,errorMessage,createdAt) "
+        "VALUES (:id,:url,:title,:fileName,:folder,:state,:bytesReceived,:bytesTotal,:format,:quality,"
+        ":thumbnailUrl,:author,:serviceId,:durationSeconds,:streamType,:secondaryUrl,:captionUrl,"
+        ":headers,:errorMessage,:createdAt)"));
     q.bindValue(QStringLiteral(":id"), item->id());
     q.bindValue(QStringLiteral(":url"), item->url());
     q.bindValue(QStringLiteral(":title"), item->title());
@@ -83,6 +123,14 @@ bool Database::saveItem(DownloadItem *item)
     q.bindValue(QStringLiteral(":bytesTotal"), item->bytesTotal());
     q.bindValue(QStringLiteral(":format"), item->format());
     q.bindValue(QStringLiteral(":quality"), item->quality());
+    q.bindValue(QStringLiteral(":thumbnailUrl"), item->thumbnailUrl());
+    q.bindValue(QStringLiteral(":author"), item->author());
+    q.bindValue(QStringLiteral(":serviceId"), item->serviceId());
+    q.bindValue(QStringLiteral(":durationSeconds"), item->durationSeconds());
+    q.bindValue(QStringLiteral(":streamType"), int(item->streamType()));
+    q.bindValue(QStringLiteral(":secondaryUrl"), item->secondaryUrl());
+    q.bindValue(QStringLiteral(":captionUrl"), item->captionUrl());
+    q.bindValue(QStringLiteral(":headers"), item->headers());
     q.bindValue(QStringLiteral(":errorMessage"), item->errorMessage());
     q.bindValue(QStringLiteral(":createdAt"), item->createdAt().toString(Qt::ISODate));
     if (!q.exec()) {
@@ -113,7 +161,11 @@ QVariantList Database::loadItems()
         << QStringLiteral("fileName") << QStringLiteral("folder") << QStringLiteral("state")
         << QStringLiteral("bytesReceived") << QStringLiteral("bytesTotal")
         << QStringLiteral("format") << QStringLiteral("quality")
-        << QStringLiteral("errorMessage") << QStringLiteral("createdAt");
+        << QStringLiteral("thumbnailUrl") << QStringLiteral("author") << QStringLiteral("serviceId")
+        << QStringLiteral("durationSeconds") << QStringLiteral("streamType")
+        << QStringLiteral("secondaryUrl") << QStringLiteral("captionUrl")
+        << QStringLiteral("headers") << QStringLiteral("errorMessage")
+        << QStringLiteral("createdAt");
     while (q.next()) {
         QVariantMap m;
         for (const QString &c : cols)

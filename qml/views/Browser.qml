@@ -7,6 +7,19 @@ Item {
     id: root
     property string currentUrl: ""
 
+    function looksLikeUrl(text) {
+        return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(text)
+               || /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(text)
+    }
+
+    function navigateTo(text) {
+        const value = text.trim()
+        if (!value)
+            return
+        currentUrl = looksLikeUrl(value) ? value
+                                         : "https://www.google.com/search?q=" + encodeURIComponent(value)
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -23,17 +36,19 @@ Item {
                 anchors.rightMargin: 8
                 spacing: 4
 
-                IconButton { icon.name: "home"; text: qsTr("Show Home Page"); onClicked: root.currentUrl = "" }
-                IconButton { icon.name: "back"; text: qsTr("Go Back"); enabled: view.canGoBack; onClicked: view.goBack() }
-                IconButton { icon.name: "forward"; text: qsTr("Go Forward"); enabled: view.canGoForward; onClicked: view.goForward() }
+                IconButton { icon.name: "home"; text: qsTr("Home"); onClicked: currentUrl = "" }
+                IconButton { icon.name: "back"; text: qsTr("Back"); enabled: view.canGoBack; onClicked: view.goBack() }
+                IconButton { icon.name: "forward"; text: qsTr("Forward"); enabled: view.canGoForward; onClicked: view.goForward() }
+                IconButton { icon.name: "refresh"; text: qsTr("Reload"); onClicked: view.reload() }
                 AppSearchBox {
                     Layout.fillWidth: true
-                    onAccepted: root.currentUrl = text
+                    placeholderText: qsTr("Search or enter address")
+                    onAccepted: root.navigateTo(text)
                 }
-                Button {
-                    text: qsTr("Search")
-                    enabled: root.currentUrl.length > 0
-                    onClicked: view.url = root.currentUrl
+                PrimaryButton {
+                    text: qsTr("Download This Page")
+                    visible: downloadManager.supportsUrl(currentUrl)
+                    onClicked: downloadManager.pasteUrl(currentUrl)
                 }
             }
         }
@@ -41,7 +56,7 @@ Item {
         StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            currentIndex: root.currentUrl.length > 0 ? 1 : 0
+            currentIndex: currentUrl.length > 0 ? 1 : 0
 
             // Home grid
             Item {
@@ -63,9 +78,9 @@ Item {
                             { name: qsTr("BiliBili"), url: "https://www.bilibili.com" },
                             { name: qsTr("Rumble"), url: "https://rumble.com" }
                         ]
-                        Button {
+                        delegate: Button {
                             text: modelData.name
-                            onClicked: root.currentUrl = modelData.url
+                            onClicked: currentUrl = modelData.url
                         }
                     }
                 }
@@ -75,11 +90,20 @@ Item {
                 id: view
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                url: root.currentUrl
                 onLoadingChanged: {
                     if (loadRequest.status === WebEngineView.LoadSucceededStatus)
-                        root.currentUrl = loadRequest.url.toString()
+                        currentUrl = loadRequest.url.toString()
                 }
+            }
+        }
+
+        // Explicit navigation is driven from the nav bar so the URL field is
+        // never overwritten mid-load.
+        Connections {
+            target: root
+            function onCurrentUrlChanged() {
+                if (currentUrl.length > 0 && QUrl(view.url) !== QUrl(currentUrl))
+                    view.url = currentUrl
             }
         }
     }

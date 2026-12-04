@@ -38,6 +38,8 @@ set(MVD_SOURCES
     src/core/Database.h
     src/core/DownloadManager.h
     src/core/DownloadListModel.h
+    src/core/MediaProxyModel.h
+    src/core/MediaProxyModel.cpp
     src/youtube/YouTubeEngine.cpp
     src/youtube/YouTubeEngine.h
     src/services/ParserRegistry.cpp
@@ -85,6 +87,8 @@ qt_add_qml_module(my-video-downloader
         qml/components/AppTextField.qml
         qml/components/AboutDialog.qml
         qml/components/ConvertDialog.qml
+        qml/components/DetailRow.qml
+        qml/components/EmptyState.qml
         qml/components/IconButton.qml
         qml/components/MessageDialog.qml
         qml/components/PasteDialog.qml
@@ -94,6 +98,7 @@ qt_add_qml_module(my-video-downloader
         qml/views/Browser.qml
         qml/views/ControlPanel.qml
         qml/views/LicenseDialog.qml
+        qml/views/MediaDetails.qml
         qml/views/MediaItemDelegate.qml
         qml/views/MediaList.qml
         qml/views/MediaListHeader.qml

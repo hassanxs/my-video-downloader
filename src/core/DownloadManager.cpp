@@ -156,11 +156,26 @@ void DownloadManager::pasteUrl(const QString &url)
     emit toast(tr("Added"), tr("Download queued."), QStringLiteral("info"));
 }
 
+bool DownloadManager::supportsUrl(const QString &url) const
+{
+    if (url.trimmed().isEmpty())
+        return false;
+    if (m_youtube->isYouTubeUrl(url))
+        return true;
+    const QUrl u(url.trimmed());
+    if (!u.isValid() || u.scheme().isEmpty())
+        return false;
+    return m_parsers->findHandler(u) != nullptr;
+}
+
 DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
                                        const QString &format, const QString &quality,
                                        DownloadItem::StreamType streamType,
                                        qint64 durationSeconds,
-                                       const QString &headers)
+                                       const QString &headers,
+                                       const QString &thumbnailUrl,
+                                       const QString &author,
+                                       const QString &serviceId)
 {
     const QString folder = m_settings->downloadFolder();
     QString fileName = uniqueFileName(folder, title);
@@ -184,6 +199,12 @@ DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
     item->setDurationSeconds(durationSeconds);
     if (!headers.isEmpty())
         item->setHeaders(headers);
+    if (!thumbnailUrl.isEmpty())
+        item->setThumbnailUrl(thumbnailUrl);
+    if (!author.isEmpty())
+        item->setAuthor(author);
+    if (!serviceId.isEmpty())
+        item->setServiceId(serviceId);
 
     m_items.prepend(item);
     emit itemAdded(item);
@@ -205,11 +226,13 @@ void DownloadManager::onYouTubeResolved(const QString &videoId, const QString &t
                                         const QString &mimeType, const QString &qualityLabel,
                                         const QString &container, const QString &captionUrl)
 {
-    Q_UNUSED(videoId); Q_UNUSED(author); Q_UNUSED(durationSeconds);
-    Q_UNUSED(thumbnail); Q_UNUSED(mimeType);
+    Q_UNUSED(videoId); Q_UNUSED(mimeType);
 
     const QString niceTitle = sanitizeFileName(title.isEmpty() ? QStringLiteral("youtube_video") : title);
-    DownloadItem *item = enqueue(directUrl, niceTitle, container, qualityLabel);
+    DownloadItem *item = enqueue(directUrl, niceTitle, container, qualityLabel,
+                                 DownloadItem::Progressive, durationSeconds,
+                                 QString(), thumbnail, author,
+                                 QStringLiteral("youtube"));
     item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
 }
@@ -220,11 +243,13 @@ void DownloadManager::onYouTubeAdaptive(const QString &videoId, const QString &t
                                        const QString &audioUrl, const QString &qualityLabel,
                                        const QString &container, const QString &captionUrl)
 {
-    Q_UNUSED(videoId); Q_UNUSED(author); Q_UNUSED(thumbnail);
+    Q_UNUSED(videoId);
 
     QString base = title.isEmpty() ? QStringLiteral("youtube_video") : sanitizeFileName(title);
     DownloadItem *item = enqueue(videoUrl, base, container, qualityLabel,
-                                 DownloadItem::Adaptive, durationSeconds);
+                                 DownloadItem::Adaptive, durationSeconds,
+                                 QString(), thumbnail, author,
+                                 QStringLiteral("youtube"));
     item->setSecondaryUrl(audioUrl);
     item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
@@ -242,8 +267,6 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
                                        const QString &mimeType, const QString &quality,
                                        const QString &container)
 {
-    Q_UNUSED(serviceId); Q_UNUSED(author); Q_UNUSED(thumbnail);
-
     DownloadItem::StreamType streamType = DownloadItem::Progressive;
     const QString mime = mimeType.toLower();
     if (mime.contains(QLatin1String("mpegurl")) || container == QLatin1String("m3u8"))
@@ -259,7 +282,8 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
     QString headers;
     if (serviceId == QLatin1String("soundcloud"))
         headers = QStringLiteral("Origin: https://soundcloud.com\r\nReferer: https://soundcloud.com/\r\n");
-    enqueue(directUrl, sanitizeFileName(base), format, quality, streamType, 0, headers);
+    enqueue(directUrl, sanitizeFileName(base), format, quality, streamType, 0, headers,
+            thumbnail, author, serviceId);
     emit toast(tr("Added"), title.isEmpty() ? base : title, QStringLiteral("info"));
 }
 
@@ -489,6 +513,17 @@ void DownloadManager::openFolder(const QString &id)
         QDesktopServices::openUrl(QUrl::fromLocalFile(item->folder()));
     else
         QDesktopServices::openUrl(QUrl::fromLocalFile(item->folder()));
+}
+
+void DownloadManager::openFile(const QString &id)
+{
+    DownloadItem *item = find(id);
+    if (!item) return;
+    const QString path = item->folder() + QStringLiteral("/") + item->fileName();
+    if (QFile::exists(path))
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    else
+        emit toast(tr("Missing file"), tr("The file no longer exists on disk."), QStringLiteral("error"));
 }
 
 void DownloadManager::clearFinished()

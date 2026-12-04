@@ -33,12 +33,15 @@ public:
     DownloadItem *find(const QString &id) const;
 
     Q_INVOKABLE void pasteUrl(const QString &url);
+    Q_INVOKABLE bool supportsUrl(const QString &url) const;
     Q_INVOKABLE void pause(const QString &id);
     Q_INVOKABLE void resume(const QString &id);
     Q_INVOKABLE void cancel(const QString &id);
     Q_INVOKABLE void remove(const QString &id);
     Q_INVOKABLE void redownload(const QString &id);
     Q_INVOKABLE void openFolder(const QString &id);
+    Q_INVOKABLE void openFile(const QString &id);
+    Q_INVOKABLE DownloadItem *itemById(const QString &id) const { return find(id); }
     Q_INVOKABLE void clearFinished();
     Q_INVOKABLE void convert(const QString &id, const QString &format);
     Q_INVOKABLE void embedSubtitles(const QString &id, const QString &subtitleUrl);
@@ -83,7 +86,10 @@ private:
                           const QString &quality,
                           DownloadItem::StreamType streamType = DownloadItem::Progressive,
                           qint64 durationSeconds = 0,
-                          const QString &headers = QString());
+                          const QString &headers = QString(),
+                          const QString &thumbnailUrl = QString(),
+                          const QString &author = QString(),
+                          const QString &serviceId = QString());
     QString uniqueFileName(const QString &folder, const QString &name) const;
     void setupParsers();
 
