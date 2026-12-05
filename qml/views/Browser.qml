@@ -50,6 +50,13 @@ Item {
                     visible: downloadManager.supportsUrl(currentUrl)
                     onClicked: downloadManager.pasteUrl(currentUrl)
                 }
+                SecondaryButton {
+                    text: qsTr("Subscribe")
+                    visible: currentUrl.indexOf("/channel/") >= 0
+                             || currentUrl.indexOf("list=") >= 0
+                             || currentUrl.indexOf("/@") >= 0
+                    onClicked: subscriptionManager.add(currentUrl)
+                }
             }
         }
 

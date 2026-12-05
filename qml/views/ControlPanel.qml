@@ -90,6 +90,53 @@ Rectangle {
 
         Item { Layout.fillHeight: true }
 
+        // Daily limits (client-side)
+        Rectangle {
+            Layout.fillWidth: true
+            radius: 4
+            color: Theme.surface
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 6
+
+                Label { text: qsTr("Daily Limit"); font.pixelSize: Theme.h2; color: Theme.text }
+                AppSwitch {
+                    text: qsTr("Enable daily limit")
+                    checked: settings.dailyLimitEnabled
+                    onToggled: settings.dailyLimitEnabled = checked
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: settings.dailyLimitEnabled
+                          ? qsTr("%1 item(s) today · %2 of %3 MB")
+                            .arg(downloadManager.itemsToday)
+                            .arg(formatBytes(downloadManager.bytesToday))
+                            .arg(settings.dailyLimitMB)
+                          : qsTr("Unlimited downloads today")
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.h3
+                }
+                RowLayout {
+                    SecondaryButton {
+                        text: qsTr("Reset Counter")
+                        onClicked: downloadManager.resetUsage()
+                    }
+                    SpinBox {
+                        from: 0
+                        to: 999
+                        value: settings.maxItemsPerDay
+                        onValueModified: settings.maxItemsPerDay = value
+                    }
+                    Label {
+                        text: qsTr("items/day (0 = off)")
+                        color: Theme.textDisabled
+                        font.pixelSize: Theme.h5
+                    }
+                }
+            }
+        }
+
         Label {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Version %1").arg(Qt.application.version)
@@ -102,5 +149,12 @@ Rectangle {
             text: qsTr("Clear Finished")
             onClicked: downloadManager.clearFinished()
         }
+    }
+
+    function formatBytes(v) {
+        if (v >= 1024 * 1024 * 1024) return (v / 1024 / 1024 / 1024).toFixed(2) + " GB"
+        if (v >= 1024 * 1024) return (v / 1024 / 1024).toFixed(1) + " MB"
+        if (v >= 1024) return (v / 1024).toFixed(0) + " kB"
+        return v + " B"
     }
 }

@@ -132,7 +132,11 @@ ApplicationWindow {
 
     Component.onCompleted: {
         Theme.mode = settings.theme
-        downloadManager.toast.connect(function(type, title, message) {
+        downloadManager.toast.connect(function(title, message, type) {
+            if (settings.notificationsEnabled)
+                notif.push(type, title, message)
+        })
+        subscriptionManager.message.connect(function(title, message, type) {
             if (settings.notificationsEnabled)
                 notif.push(type, title, message)
         })

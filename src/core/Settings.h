@@ -24,6 +24,9 @@ class Settings : public QObject
     Q_PROPERTY(int proxyPort READ proxyPort WRITE setProxyPort NOTIFY proxyPortChanged)
     Q_PROPERTY(QString proxyUser READ proxyUser WRITE setProxyUser NOTIFY proxyUserChanged)
     Q_PROPERTY(QString proxyPassword READ proxyPassword WRITE setProxyPassword NOTIFY proxyPasswordChanged)
+    Q_PROPERTY(bool dailyLimitEnabled READ dailyLimitEnabled WRITE setDailyLimitEnabled NOTIFY dailyLimitEnabledChanged)
+    Q_PROPERTY(int dailyLimitMB READ dailyLimitMB WRITE setDailyLimitMB NOTIFY dailyLimitMBChanged)
+    Q_PROPERTY(int maxItemsPerDay READ maxItemsPerDay WRITE setMaxItemsPerDay NOTIFY maxItemsPerDayChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr);
@@ -45,6 +48,9 @@ public:
     QString proxyUser() const { return m_proxyUser; }
     QString proxyPassword() const { return m_proxyPassword; }
     QString homeFolder() const { return QDir::homePath(); }
+    bool dailyLimitEnabled() const { return m_dailyLimitEnabled; }
+    int dailyLimitMB() const { return m_dailyLimitMB; }
+    int maxItemsPerDay() const { return m_maxItemsPerDay; }
 
     void setDownloadFolder(const QString &v);
     void setSmartMode(bool v);
@@ -62,6 +68,9 @@ public:
     void setProxyPort(int v);
     void setProxyUser(const QString &v);
     void setProxyPassword(const QString &v);
+    void setDailyLimitEnabled(bool v);
+    void setDailyLimitMB(int v);
+    void setMaxItemsPerDay(int v);
 
     Q_INVOKABLE void resetDownloadFolder();
 
@@ -82,6 +91,9 @@ signals:
     void proxyPortChanged();
     void proxyUserChanged();
     void proxyPasswordChanged();
+    void dailyLimitEnabledChanged();
+    void dailyLimitMBChanged();
+    void maxItemsPerDayChanged();
 
 private:
     QString m_downloadFolder;
@@ -100,4 +112,7 @@ private:
     int m_proxyPort = 0;
     QString m_proxyUser;
     QString m_proxyPassword;
+    bool m_dailyLimitEnabled = false;
+    int m_dailyLimitMB = 1024;
+    int m_maxItemsPerDay = 0;
 };

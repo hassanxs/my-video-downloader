@@ -5,6 +5,7 @@
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QVariant>
+#include <QDateTime>
 #include <QDebug>
 
 Database::Database(QObject *parent)
@@ -98,6 +99,24 @@ bool Database::createSchema()
         if (!ensureColumn(db, QStringLiteral("download_items"), c.first, c.second))
             return false;
     }
+
+    QSqlQuery sub(db);
+    const QString subSql = QStringLiteral(
+        "CREATE TABLE IF NOT EXISTS subscriptions ("
+        " id TEXT PRIMARY KEY,"
+        " url TEXT,"
+        " title TEXT,"
+        " serviceId TEXT,"
+        " lastKey TEXT,"
+        " lastChecked TEXT,"
+        " autoDownload INTEGER DEFAULT 1"
+        ")");
+    if (!sub.exec(subSql)) {
+        qWarning() << "Database: subscriptions schema error" << sub.lastError().text();
+        return false;
+    }
+    ensureColumn(db, QStringLiteral("subscriptions"),
+                 QStringLiteral("createdAt"), QStringLiteral("TEXT"));
     return true;
 }
 
@@ -145,6 +164,80 @@ bool Database::removeItem(const QString &id)
     if (!m_open) return false;
     QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
     q.prepare(QStringLiteral("DELETE FROM download_items WHERE id = :id"));
+    q.bindValue(QStringLiteral(":id"), id);
+    return q.exec();
+}
+
+bool Database::saveSubscription(const QVariantMap &values)
+{
+    if (!m_open) return false;
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    q.prepare(QStringLiteral(
+        "INSERT OR REPLACE INTO subscriptions "
+        "(id,url,title,serviceId,lastKey,lastChecked,autoDownload,createdAt) "
+        "VALUES (:id,:url,:title,:serviceId,:lastKey,:lastChecked,:autoDownload,:createdAt)"));
+    const QString id = values.value(QStringLiteral("id")).toString();
+    q.bindValue(QStringLiteral(":id"), id);
+    q.bindValue(QStringLiteral(":url"), values.value(QStringLiteral("url")));
+    q.bindValue(QStringLiteral(":title"), values.value(QStringLiteral("title")));
+    q.bindValue(QStringLiteral(":serviceId"), values.value(QStringLiteral("serviceId")));
+    q.bindValue(QStringLiteral(":lastKey"), values.value(QStringLiteral("lastKey")));
+    q.bindValue(QStringLiteral(":lastChecked"), values.value(QStringLiteral("lastChecked")));
+    q.bindValue(QStringLiteral(":autoDownload"),
+                values.value(QStringLiteral("autoDownload"), 1).toInt());
+    q.bindValue(QStringLiteral(":createdAt"),
+                values.value(QStringLiteral("createdAt"),
+                            QDateTime::currentDateTimeUtc().toString(Qt::ISODate)));
+    if (!q.exec()) {
+        qWarning() << "Database: save subscription error" << q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool Database::removeSubscription(const QString &id)
+{
+    if (!m_open) return false;
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    q.prepare(QStringLiteral("DELETE FROM subscriptions WHERE id = :id"));
+    q.bindValue(QStringLiteral(":id"), id);
+    return q.exec();
+}
+
+QVariantList Database::loadSubscriptions()
+{
+    QVariantList result;
+    if (!m_open) return result;
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    if (!q.exec(QStringLiteral("SELECT * FROM subscriptions ORDER BY createdAt DESC")))
+        return result;
+    const QStringList cols = QStringList()
+        << QStringLiteral("id") << QStringLiteral("url") << QStringLiteral("title")
+        << QStringLiteral("serviceId") << QStringLiteral("lastKey")
+        << QStringLiteral("lastChecked") << QStringLiteral("autoDownload")
+        << QStringLiteral("createdAt");
+    while (q.next()) {
+        QVariantMap m;
+        for (const QString &c : cols)
+            m.insert(c, q.value(c));
+        result.append(m);
+    }
+    return result;
+}
+
+bool Database::updateSubscription(const QString &id, const QVariantMap &values)
+{
+    if (!m_open) return false;
+    QSqlQuery q(QSqlDatabase::database(QStringLiteral("myvideodownloader")));
+    QStringList sets;
+    QStringList keys = values.keys();
+    for (const QString &k : keys)
+        sets << QStringLiteral("%1 = :%1").arg(k);
+    if (sets.isEmpty())
+        return false;
+    q.prepare(QStringLiteral("UPDATE subscriptions SET %1 WHERE id = :id").arg(sets.join(QStringLiteral(", "))));
+    for (const QString &k : keys)
+        q.bindValue(QStringLiteral(":") + k, values.value(k));
     q.bindValue(QStringLiteral(":id"), id);
     return q.exec();
 }

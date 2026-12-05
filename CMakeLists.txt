@@ -42,6 +42,8 @@ set(MVD_SOURCES
     src/core/MediaProxyModel.cpp
     src/core/FolderBrowser.h
     src/core/FolderBrowser.cpp
+    src/core/SubscriptionManager.h
+    src/core/SubscriptionManager.cpp
     src/youtube/YouTubeEngine.cpp
     src/youtube/YouTubeEngine.h
     src/services/ParserRegistry.cpp
@@ -106,6 +108,7 @@ qt_add_qml_module(my-video-downloader
         qml/views/MediaList.qml
         qml/views/MediaListHeader.qml
         qml/views/SettingsDialog.qml
+        qml/views/SubscriptionsView.qml
     RESOURCES
         resources/icons/app-icon.svg
 )

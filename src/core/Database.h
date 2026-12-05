@@ -21,6 +21,11 @@ public:
     bool removeItem(const QString &id);
     QVariantList loadItems();
 
+    bool saveSubscription(const QVariantMap &values);
+    bool removeSubscription(const QString &id);
+    QVariantList loadSubscriptions();
+    bool updateSubscription(const QString &id, const QVariantMap &values);
+
 private:
     bool createSchema();
 

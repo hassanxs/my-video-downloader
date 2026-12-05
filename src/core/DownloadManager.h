@@ -4,6 +4,7 @@
 #include <QString>
 #include <QList>
 #include <QUrl>
+#include <QSet>
 
 #include "DownloadItem.h"
 
@@ -46,6 +47,12 @@ public:
     Q_INVOKABLE void clearFinished();
     Q_INVOKABLE void convert(const QString &id, const QString &format);
     Q_INVOKABLE void embedSubtitles(const QString &id, const QString &subtitleUrl);
+
+    // Client-side daily limits (no licensing, just a local cap).
+    Q_INVOKABLE int itemsToday() const { return m_itemsToday; }
+    Q_INVOKABLE qint64 bytesToday() const { return m_bytesToday; }
+    Q_INVOKABLE void resetUsage();
+    Q_INVOKABLE bool dailyLimitReached();
 
     bool loadPersisted();
     void saveAll();
@@ -94,6 +101,10 @@ private:
     QString uniqueFileName(const QString &folder, const QString &name) const;
     void setupParsers();
     void applyProxy();
+    bool canEnqueue();
+    void rollUsageIfNeeded();
+    void recordFinishedBytes(DownloadItem *item);
+    void saveUsage() const;
 
     Settings *m_settings = nullptr;
     Database *m_database = nullptr;
@@ -106,6 +117,10 @@ private:
     QString m_pipelineInputPath;
     QString m_pipelineSidecarPath;
     bool m_embedAfterSidecar = false;
+    int m_itemsToday = 0;
+    qint64 m_bytesToday = 0;
+    QString m_usageDate;
+    QSet<QString> m_countedItems;
     QList<DownloadItem*> m_items;
     QList<DownloadTask*> m_tasks;
     QList<FfmpegTask*> m_ffmpegTasks;

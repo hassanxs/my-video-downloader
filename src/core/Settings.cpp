@@ -34,6 +34,9 @@ Settings::Settings(QObject *parent)
     m_proxyPort = s.value(QStringLiteral("proxyPort"), 0).toInt();
     m_proxyUser = s.value(QStringLiteral("proxyUser")).toString();
     m_proxyPassword = s.value(QStringLiteral("proxyPassword")).toString();
+    m_dailyLimitEnabled = s.value(QStringLiteral("dailyLimitEnabled"), false).toBool();
+    m_dailyLimitMB = s.value(QStringLiteral("dailyLimitMB"), 1024).toInt();
+    m_maxItemsPerDay = s.value(QStringLiteral("maxItemsPerDay"), 0).toInt();
 }
 
 void Settings::setDownloadFolder(const QString &v)
@@ -172,4 +175,30 @@ void Settings::setProxyPassword(const QString &v)
     m_proxyPassword = v;
     QSettings().setValue(QStringLiteral("proxyPassword"), v);
     emit proxyPasswordChanged();
+}
+
+void Settings::setDailyLimitEnabled(bool v)
+{
+    if (m_dailyLimitEnabled == v) return;
+    m_dailyLimitEnabled = v;
+    QSettings().setValue(QStringLiteral("dailyLimitEnabled"), v);
+    emit dailyLimitEnabledChanged();
+}
+
+void Settings::setDailyLimitMB(int v)
+{
+    v = qMax(0, v);
+    if (m_dailyLimitMB == v) return;
+    m_dailyLimitMB = v;
+    QSettings().setValue(QStringLiteral("dailyLimitMB"), v);
+    emit dailyLimitMBChanged();
+}
+
+void Settings::setMaxItemsPerDay(int v)
+{
+    v = qMax(0, v);
+    if (m_maxItemsPerDay == v) return;
+    m_maxItemsPerDay = v;
+    QSettings().setValue(QStringLiteral("maxItemsPerDay"), v);
+    emit maxItemsPerDayChanged();
 }

@@ -23,6 +23,8 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QRegularExpression>
+#include <QSettings>
+#include <QDate>
 
 DownloadManager::DownloadManager(Settings *settings, Database *database, QObject *parent)
     : QObject(parent)
@@ -42,6 +44,12 @@ DownloadManager::DownloadManager(Settings *settings, Database *database, QObject
     connect(m_settings, &Settings::proxyUserChanged, this, &DownloadManager::applyProxy);
     connect(m_settings, &Settings::proxyPasswordChanged, this, &DownloadManager::applyProxy);
     applyProxy();
+
+    QSettings s;
+    m_usageDate = s.value(QStringLiteral("usageDate")).toString();
+    m_itemsToday = s.value(QStringLiteral("itemsToday"), 0).toInt();
+    m_bytesToday = s.value(QStringLiteral("bytesToday"), 0).toLongLong();
+    rollUsageIfNeeded();
 
     m_parsers = new ParserRegistry(this);
     setupParsers();
@@ -121,6 +129,65 @@ void DownloadManager::applyProxy()
     m_nam->setProxy(proxy);
 }
 
+bool DownloadManager::canEnqueue()
+{
+    rollUsageIfNeeded();
+    if (!m_settings->dailyLimitEnabled())
+        return true;
+    if (m_settings->maxItemsPerDay() > 0 && m_itemsToday >= m_settings->maxItemsPerDay())
+        return false;
+    if (m_settings->dailyLimitMB() > 0
+        && m_bytesToday >= qint64(m_settings->dailyLimitMB()) * 1024 * 1024)
+        return false;
+    return true;
+}
+
+bool DownloadManager::dailyLimitReached()
+{
+    return !canEnqueue();
+}
+
+void DownloadManager::rollUsageIfNeeded()
+{
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
+    if (m_usageDate == today)
+        return;
+    m_usageDate = today;
+    m_itemsToday = 0;
+    m_bytesToday = 0;
+    m_countedItems.clear();
+    saveUsage();
+}
+
+void DownloadManager::saveUsage() const
+{
+    QSettings s;
+    s.setValue(QStringLiteral("usageDate"), m_usageDate);
+    s.setValue(QStringLiteral("itemsToday"), m_itemsToday);
+    s.setValue(QStringLiteral("bytesToday"), m_bytesToday);
+}
+
+void DownloadManager::resetUsage()
+{
+    m_itemsToday = 0;
+    m_bytesToday = 0;
+    m_countedItems.clear();
+    saveUsage();
+    emit itemsChanged();
+}
+
+void DownloadManager::recordFinishedBytes(DownloadItem *item)
+{
+    rollUsageIfNeeded();
+    if (!item || item->state() != DownloadItem::Finished)
+        return;
+    if (m_countedItems.contains(item->id()))
+        return;
+    m_countedItems.insert(item->id());
+    m_bytesToday += qMax(qint64(0), item->bytesReceived());
+    saveUsage();
+}
+
 int DownloadManager::activeCount() const
 {
     int n = 0;
@@ -177,9 +244,9 @@ void DownloadManager::pasteUrl(const QString &url)
         return;
     }
 
-    enqueue(u.toString(), deriveFileName(u), QStringLiteral("mp4"), QString());
-    emit toast(tr("Added"), tr("Download queued."), QStringLiteral("info"));
-}
+    DownloadItem *direct = enqueue(u.toString(), deriveFileName(u), QStringLiteral("mp4"), QString());
+    if (direct)
+        emit toast(tr("Added"), tr("Download queued."), QStringLiteral("info"));}
 
 bool DownloadManager::supportsUrl(const QString &url) const
 {
@@ -202,6 +269,14 @@ DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
                                        const QString &author,
                                        const QString &serviceId)
 {
+    if (!canEnqueue()) {
+        emit toast(tr("Daily limit reached"),
+                   tr("The client-side daily limit is active. Reset it in the "
+                      "control panel or disable it in Preferences."),
+                   QStringLiteral("error"));
+        return nullptr;
+    }
+
     const QString folder = m_settings->downloadFolder();
     QString fileName = uniqueFileName(folder, title);
 
@@ -232,6 +307,8 @@ DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
         item->setServiceId(serviceId);
 
     m_items.prepend(item);
+    ++m_itemsToday;
+    saveUsage();
     emit itemAdded(item);
     emit itemsChanged();
     m_database->saveItem(item);
@@ -258,6 +335,8 @@ void DownloadManager::onYouTubeResolved(const QString &videoId, const QString &t
                                  DownloadItem::Progressive, durationSeconds,
                                  QString(), thumbnail, author,
                                  QStringLiteral("youtube"));
+    if (!item)
+        return;
     item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
 }
@@ -275,6 +354,8 @@ void DownloadManager::onYouTubeAdaptive(const QString &videoId, const QString &t
                                  DownloadItem::Adaptive, durationSeconds,
                                  QString(), thumbnail, author,
                                  QStringLiteral("youtube"));
+    if (!item)
+        return;
     item->setSecondaryUrl(audioUrl);
     item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
@@ -307,8 +388,10 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
     QString headers;
     if (serviceId == QLatin1String("soundcloud"))
         headers = QStringLiteral("Origin: https://soundcloud.com\r\nReferer: https://soundcloud.com/\r\n");
-    enqueue(directUrl, sanitizeFileName(base), format, quality, streamType, 0, headers,
+    DownloadItem *item = enqueue(directUrl, sanitizeFileName(base), format, quality, streamType, 0, headers,
             thumbnail, author, serviceId);
+    if (!item)
+        return;
     emit toast(tr("Added"), title.isEmpty() ? base : title, QStringLiteral("info"));
 }
 
@@ -320,6 +403,7 @@ void DownloadManager::onParserFailed(const QString &serviceId, const QUrl &sourc
 
 void DownloadManager::onFfmpegFinished(FfmpegTask *task)
 {
+    recordFinishedBytes(task->item());
     emit toast(tr("Finished"), task->item()->fileName(), QStringLiteral("done"));
     m_ffmpegTasks.removeOne(task);
     task->deleteLater();
@@ -590,6 +674,7 @@ QString DownloadManager::uniqueFileName(const QString &folder, const QString &na
 
 void DownloadManager::onTaskFinished(DownloadTask *task)
 {
+    recordFinishedBytes(task->item());
     emit toast(tr("Finished"), task->item()->fileName(), QStringLiteral("done"));
     m_tasks.removeOne(task);
     task->deleteLater();
