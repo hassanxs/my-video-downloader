@@ -8,12 +8,13 @@ and Linux. MIT-licensed.
 
 ## Status
 
-Development milestones **M0–M9** implemented: shell, download engine,
+Development milestones **M0–M10** implemented: shell, download engine,
 YouTube/other parsers, FFmpeg media pipeline, media list/details/browser,
 settings/control panel/license UI, subscriptions with client-side daily
-limits, and packaging/signing/notarization configuration. See
-`../clone-gap-study/implementation-plan.md` for the roadmap and
-[packaging/README.md](packaging/README.md) for installer instructions.
+limits, packaging/signing/notarization configuration, and the GitHub Pages
+site in `docs/`. See `../clone-gap-study/implementation-plan.md` for the
+roadmap, [packaging/README.md](packaging/README.md) for installer
+instructions, and `docs/` for the website source.
 
 ## Requirements
 

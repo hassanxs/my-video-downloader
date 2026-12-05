@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | default: site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description | strip_newlines }}">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="{{ '/' | relative_url }}">
+        <span class="brand-mark">MVD</span>
+        <span>My Video Downloader</span>
+      </a>
+      <nav>
+        <a href="{{ '/download' | relative_url }}">Download</a>
+        <a href="{{ '/guide' | relative_url }}">Guide</a>
+        <a href="{{ '/services' | relative_url }}">Services</a>
+        <a href="{{ '/faq' | relative_url }}">FAQ</a>
+        <a href="https://github.com/hassanxs/my-video-downloader">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {{ content }}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>An independent clean-room implementation. Not affiliated with, endorsed by,
+         or derived from 4K Video Downloader+ (4kdownload.com / OpenMedia).</p>
+      <p>MIT licensed · <a href="https://github.com/hassanxs/my-video-downloader">Source</a></p>
+    </div>
+  </footer>
+</body>
+</html>

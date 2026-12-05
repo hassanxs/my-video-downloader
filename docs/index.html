@@ -1,42 +1,62 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Video Downloader</title>
-  <meta name="description" content="An independent, cross-platform video downloader for Windows, macOS and Linux.">
-  <style>
-    :root { --primary: #5B5BD6; --bg: #0F1115; --surface: #171A21; --text: #F2F3F7; --muted: #8C8C8C; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-           background: var(--bg); color: var(--text); }
-    header { padding: 64px 24px; text-align: center; }
-    h1 { font-size: 2.4rem; margin: 0 0 8px; }
-    p.tag { color: var(--muted); font-size: 1.1rem; margin: 0 0 32px; }
-    .cta { display: inline-block; background: var(--primary); color: #fff; text-decoration: none;
-           padding: 12px 24px; border-radius: 8px; font-weight: 600; }
-    main { max-width: 880px; margin: 0 auto; padding: 0 24px 64px; }
-    h2 { font-size: 1.2rem; margin-top: 32px; }
-    code { background: var(--surface); padding: 2px 6px; border-radius: 4px; }
-    footer { text-align: center; color: var(--muted); padding: 24px; font-size: .9rem; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>My Video Downloader</h1>
-    <p class="tag">Pull the media you want. Windows · macOS · Linux.</p>
-    <a class="cta" href="https://github.com/hassanxs/my-video-downloader/releases">Download</a>
-  </header>
-  <main>
-    <h2>Overview</h2>
-    <p>An independent, clean-room, MIT-licensed video downloader. This site is a
-       placeholder; docs and download links will be added as the project grows.</p>
-    <h2>Build from source</h2>
-    <p>Requirements: Qt 6.8 LTS, CMake ≥ 3.21, a C++20 compiler.</p>
-    <code>cmake -S . -B build &amp;&amp; cmake --build build</code>
-    <h2>Project</h2>
-    <p>Source: <a href="https://github.com/hassanxs/my-video-downloader">github.com/hassanxs/my-video-downloader</a></p>
-  </main>
-  <footer>An independent clean-room implementation. Not affiliated with 4K Video Downloader+ / OpenMedia.</footer>
-</body>
-</html>
+---
+layout: default
+title: My Video Downloader — download videos on Windows, macOS and Linux
+description: Independent, clean-room, MIT-licensed video downloader with Smart Mode, subscriptions, FFmpeg conversion and 24 supported services.
+---
+
+<section class="hero">
+  <h1>My Video Downloader</h1>
+  <p class="tag">Pull the media you want. Windows · macOS · Linux.</p>
+  <div class="cta-row">
+    <a class="btn" href="{{ '/download' | relative_url }}">Download</a>
+    <a class="btn secondary" href="{{ '/guide' | relative_url }}">User guide</a>
+    <a class="btn secondary" href="https://github.com/hassanxs/my-video-downloader">Source code</a>
+  </div>
+</section>
+
+<h2>What it does</h2>
+<div class="cards">
+  <div class="card">
+    <h3>Direct downloads</h3>
+    <p>Paste a link and get the file. HTTP, HLS and DASH (via FFmpeg), pause/resume,
+       progress and notifications.</p>
+  </div>
+  <div class="card">
+    <h3>Smart Mode</h3>
+    <p>Detect links from the clipboard or the built-in browser and download them
+       in one click.</p>
+  </div>
+  <div class="card">
+    <h3>Convert &amp; subtitles</h3>
+    <p>Remux to MP4/MKV, transcode to WebM, extract M4A audio, embed subtitles,
+       merge adaptive streams.</p>
+  </div>
+  <div class="card">
+    <h3>Subscriptions</h3>
+    <p>Follow YouTube channels and playlists; optionally auto-download new videos.
+       Client-side daily limits keep things under control.</p>
+  </div>
+</div>
+
+<h2>Supported services</h2>
+<p>
+  The engine targets all 24 services from the reference product. Full parsers are
+  shipping for YouTube, Vimeo, SoundCloud, Bilibili and TikTok, plus oEmbed
+  metadata for Flickr, Facebook and Dailymotion. See the
+  <a href="{{ '/services' | relative_url }}">service status table</a>.
+</p>
+
+<h2>Clean-room and open source</h2>
+<p>
+  This is an independent implementation written from scratch, released under the
+  MIT licence. No proprietary code, assets or licenses are included, and no
+  licensing/activation logic exists. See the
+  <a href="{{ '/faq' | relative_url }}">FAQ</a> and our
+  <a href="{{ '/privacy' | relative_url }}">privacy note</a>.
+</p>
+
+<div class="note">
+  <strong>Note:</strong> this project is not affiliated with 4K Video Downloader+
+  (4kdownload.com / OpenMedia). It is a clean-room reimplementation of publicly
+  observable behaviour.
+</div>
