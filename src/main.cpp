@@ -4,6 +4,8 @@
 #include <QUrl>
 #include <QQmlError>
 #include <QQmlContext>
+#include <QQmlEngine>
+#include <qqml.h>
 #include <QQuickStyle>
 #include <QtGlobal>
 #include <QStandardPaths>
@@ -15,6 +17,7 @@
 #include "core/DownloadManager.h"
 #include "core/DownloadListModel.h"
 #include "core/MediaProxyModel.h"
+#include "core/FolderBrowser.h"
 #include "AppActions.h"
 
 static void messageHandler(QtMsgType, const QMessageLogContext &, const QString &msg)
@@ -60,6 +63,8 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("downloadModel"), &model);
     engine.rootContext()->setContextProperty(QStringLiteral("mediaProxy"), &mediaProxy);
     engine.rootContext()->setContextProperty(QStringLiteral("appActions"), &appActions);
+
+    qmlRegisterType<FolderBrowser>("MyVideoDownloader", 1, 0, "FolderBrowser");
 
     QObject::connect(&engine, &QQmlApplicationEngine::warnings, [](const QList<QQmlError> &warnings) {
         for (const QQmlError &w : warnings)

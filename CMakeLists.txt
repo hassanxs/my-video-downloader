@@ -40,6 +40,8 @@ set(MVD_SOURCES
     src/core/DownloadListModel.h
     src/core/MediaProxyModel.h
     src/core/MediaProxyModel.cpp
+    src/core/FolderBrowser.h
+    src/core/FolderBrowser.cpp
     src/youtube/YouTubeEngine.cpp
     src/youtube/YouTubeEngine.h
     src/services/ParserRegistry.cpp
@@ -92,6 +94,7 @@ qt_add_qml_module(my-video-downloader
         qml/components/IconButton.qml
         qml/components/MessageDialog.qml
         qml/components/PasteDialog.qml
+        qml/components/PathPickerDialog.qml
         qml/components/PrimaryButton.qml
         qml/components/SecondaryButton.qml
         qml/components/TabLink.qml

@@ -15,6 +15,7 @@
 #include "media/MediaPipeline.h"
 
 #include <QNetworkAccessManager>
+#include <QNetworkProxy>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -35,6 +36,12 @@ DownloadManager::DownloadManager(Settings *settings, Database *database, QObject
     connect(m_youtube, &YouTubeEngine::resolvedAdaptive, this, &DownloadManager::onYouTubeAdaptive);
     connect(m_settings, &Settings::maxConcurrentDownloadsChanged,
             this, &DownloadManager::scheduleNext);
+    connect(m_settings, &Settings::proxyTypeChanged, this, &DownloadManager::applyProxy);
+    connect(m_settings, &Settings::proxyHostChanged, this, &DownloadManager::applyProxy);
+    connect(m_settings, &Settings::proxyPortChanged, this, &DownloadManager::applyProxy);
+    connect(m_settings, &Settings::proxyUserChanged, this, &DownloadManager::applyProxy);
+    connect(m_settings, &Settings::proxyPasswordChanged, this, &DownloadManager::applyProxy);
+    applyProxy();
 
     m_parsers = new ParserRegistry(this);
     setupParsers();
@@ -95,6 +102,24 @@ void DownloadManager::setupParsers()
         m_parsers->addParser(new StubParser({ s.first, s.second }, m_parsers));
 }
 
+
+void DownloadManager::applyProxy()
+{
+    const QString type = m_settings->proxyType();
+    if (type == QLatin1String("none") || m_settings->proxyHost().isEmpty()) {
+        m_nam->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
+        return;
+    }
+
+    QNetworkProxy::ProxyType proxyType = QNetworkProxy::HttpProxy;
+    if (type == QLatin1String("socks5"))
+        proxyType = QNetworkProxy::Socks5Proxy;
+
+    QNetworkProxy proxy(proxyType, m_settings->proxyHost(),
+                        quint16(m_settings->proxyPort()),
+                        m_settings->proxyUser(), m_settings->proxyPassword());
+    m_nam->setProxy(proxy);
+}
 
 int DownloadManager::activeCount() const
 {
@@ -524,6 +549,13 @@ void DownloadManager::openFile(const QString &id)
         QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     else
         emit toast(tr("Missing file"), tr("The file no longer exists on disk."), QStringLiteral("error"));
+}
+
+void DownloadManager::openDownloadFolder()
+{
+    const QString folder = m_settings->downloadFolder();
+    QDir().mkpath(folder);
+    QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 }
 
 void DownloadManager::clearFinished()

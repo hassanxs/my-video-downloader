@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QDir>
 
 // Thin QSettings wrapper exposed to QML.
 class Settings : public QObject
@@ -14,6 +15,15 @@ class Settings : public QObject
     Q_PROPERTY(bool runInBackground READ runInBackground WRITE setRunInBackground NOTIFY runInBackgroundChanged)
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     Q_PROPERTY(QString ffmpegPath READ ffmpegPath WRITE setFfmpegPath NOTIFY ffmpegPathChanged)
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
+    Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY notificationsEnabledChanged)
+    Q_PROPERTY(bool notificationSound READ notificationSound WRITE setNotificationSound NOTIFY notificationSoundChanged)
+    Q_PROPERTY(int speedLimitKB READ speedLimitKB WRITE setSpeedLimitKB NOTIFY speedLimitKBChanged)
+    Q_PROPERTY(QString proxyType READ proxyType WRITE setProxyType NOTIFY proxyTypeChanged)
+    Q_PROPERTY(QString proxyHost READ proxyHost WRITE setProxyHost NOTIFY proxyHostChanged)
+    Q_PROPERTY(int proxyPort READ proxyPort WRITE setProxyPort NOTIFY proxyPortChanged)
+    Q_PROPERTY(QString proxyUser READ proxyUser WRITE setProxyUser NOTIFY proxyUserChanged)
+    Q_PROPERTY(QString proxyPassword READ proxyPassword WRITE setProxyPassword NOTIFY proxyPasswordChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr);
@@ -25,6 +35,16 @@ public:
     bool runInBackground() const { return m_runInBackground; }
     QString theme() const { return m_theme; }
     QString ffmpegPath() const { return m_ffmpegPath; }
+    QString language() const { return m_language; }
+    bool notificationsEnabled() const { return m_notificationsEnabled; }
+    bool notificationSound() const { return m_notificationSound; }
+    int speedLimitKB() const { return m_speedLimitKB; }
+    QString proxyType() const { return m_proxyType; }
+    QString proxyHost() const { return m_proxyHost; }
+    int proxyPort() const { return m_proxyPort; }
+    QString proxyUser() const { return m_proxyUser; }
+    QString proxyPassword() const { return m_proxyPassword; }
+    QString homeFolder() const { return QDir::homePath(); }
 
     void setDownloadFolder(const QString &v);
     void setSmartMode(bool v);
@@ -33,6 +53,15 @@ public:
     void setRunInBackground(bool v);
     void setTheme(const QString &v);
     void setFfmpegPath(const QString &v);
+    void setLanguage(const QString &v);
+    void setNotificationsEnabled(bool v);
+    void setNotificationSound(bool v);
+    void setSpeedLimitKB(int v);
+    void setProxyType(const QString &v);
+    void setProxyHost(const QString &v);
+    void setProxyPort(int v);
+    void setProxyUser(const QString &v);
+    void setProxyPassword(const QString &v);
 
     Q_INVOKABLE void resetDownloadFolder();
 
@@ -44,6 +73,15 @@ signals:
     void startMinimizedChanged();
     void runInBackgroundChanged();
     void themeChanged();
+    void languageChanged();
+    void notificationsEnabledChanged();
+    void notificationSoundChanged();
+    void speedLimitKBChanged();
+    void proxyTypeChanged();
+    void proxyHostChanged();
+    void proxyPortChanged();
+    void proxyUserChanged();
+    void proxyPasswordChanged();
 
 private:
     QString m_downloadFolder;
@@ -53,4 +91,13 @@ private:
     bool m_runInBackground = false;
     QString m_theme = QStringLiteral("system");
     QString m_ffmpegPath;
+    QString m_language = QStringLiteral("system");
+    bool m_notificationsEnabled = true;
+    bool m_notificationSound = false;
+    int m_speedLimitKB = 0;
+    QString m_proxyType = QStringLiteral("none");
+    QString m_proxyHost;
+    int m_proxyPort = 0;
+    QString m_proxyUser;
+    QString m_proxyPassword;
 };

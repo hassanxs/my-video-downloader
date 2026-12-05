@@ -41,6 +41,7 @@ public:
     Q_INVOKABLE void redownload(const QString &id);
     Q_INVOKABLE void openFolder(const QString &id);
     Q_INVOKABLE void openFile(const QString &id);
+    Q_INVOKABLE void openDownloadFolder();
     Q_INVOKABLE DownloadItem *itemById(const QString &id) const { return find(id); }
     Q_INVOKABLE void clearFinished();
     Q_INVOKABLE void convert(const QString &id, const QString &format);
@@ -92,6 +93,7 @@ private:
                           const QString &serviceId = QString());
     QString uniqueFileName(const QString &folder, const QString &name) const;
     void setupParsers();
+    void applyProxy();
 
     Settings *m_settings = nullptr;
     Database *m_database = nullptr;

@@ -6,7 +6,11 @@ import QtQuick
 // reference documentation; the palette is this project's own (indigo), not the
 // reference app's green.
 QtObject {
-    readonly property bool dark: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark
+    // "system" follows the OS, "dark"/"light" force a palette.
+    property string mode: "system"
+    readonly property bool dark: mode === "dark"
+                                 || (mode !== "light"
+                                     && Qt.styleHints.colorScheme === Qt.ColorScheme.Dark)
 
     // --- Brand palette -------------------------------------------------------
     readonly property color primary: dark ? "#6C6CF0" : "#5B5BD6"

@@ -118,7 +118,10 @@ ApplicationWindow {
         padding: 0
         closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
         background: Rectangle { color: "transparent" }
-        ControlPanel { anchors.fill: parent }
+        ControlPanel {
+            id: controlPanelContent
+            anchors.fill: parent
+        }
     }
 
     PasteDialog { id: pasteDialog }
@@ -128,10 +131,16 @@ ApplicationWindow {
     ConvertDialog { id: convertDialog }
 
     Component.onCompleted: {
-        downloadManager.toast.connect(notif.push)
+        Theme.mode = settings.theme
+        downloadManager.toast.connect(function(type, title, message) {
+            if (settings.notificationsEnabled)
+                notif.push(type, title, message)
+        })
         appActions.convertRequested.connect(function(id) {
             convertDialog.itemId = id
             convertDialog.open()
         })
+        controlPanelContent.openPreferences.connect(settingsDialog.open)
+        controlPanelContent.openLicense.connect(licenseDialog.open)
     }
 }

@@ -32,7 +32,7 @@ ColumnLayout {
 
         Label {
             Layout.preferredWidth: 80
-            text: qsTr("%n items", "", mediaProxy.count)
+            text: qsTr("%1 item(s)").arg(mediaProxy.count)
             color: Theme.textSecondary
             font.pixelSize: Theme.h2
             horizontalAlignment: Text.AlignRight

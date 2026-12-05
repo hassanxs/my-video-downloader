@@ -3,6 +3,14 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QDir>
+#include <QUrl>
+
+static QString normalizePath(const QString &value)
+{
+    if (value.startsWith(QStringLiteral("file://")))
+        return QUrl(value).toLocalFile();
+    return value;
+}
 
 Settings::Settings(QObject *parent)
     : QObject(parent)
@@ -17,13 +25,23 @@ Settings::Settings(QObject *parent)
     m_runInBackground = s.value(QStringLiteral("runInBackground"), false).toBool();
     m_theme = s.value(QStringLiteral("theme"), QStringLiteral("system")).toString();
     m_ffmpegPath = s.value(QStringLiteral("ffmpegPath")).toString();
+    m_language = s.value(QStringLiteral("language"), QStringLiteral("system")).toString();
+    m_notificationsEnabled = s.value(QStringLiteral("notificationsEnabled"), true).toBool();
+    m_notificationSound = s.value(QStringLiteral("notificationSound"), false).toBool();
+    m_speedLimitKB = s.value(QStringLiteral("speedLimitKB"), 0).toInt();
+    m_proxyType = s.value(QStringLiteral("proxyType"), QStringLiteral("none")).toString();
+    m_proxyHost = s.value(QStringLiteral("proxyHost")).toString();
+    m_proxyPort = s.value(QStringLiteral("proxyPort"), 0).toInt();
+    m_proxyUser = s.value(QStringLiteral("proxyUser")).toString();
+    m_proxyPassword = s.value(QStringLiteral("proxyPassword")).toString();
 }
 
 void Settings::setDownloadFolder(const QString &v)
 {
-    if (m_downloadFolder == v) return;
-    m_downloadFolder = v;
-    QSettings().setValue(QStringLiteral("downloadFolder"), v);
+    const QString normalized = normalizePath(v);
+    if (m_downloadFolder == normalized) return;
+    m_downloadFolder = normalized;
+    QSettings().setValue(QStringLiteral("downloadFolder"), normalized);
     emit downloadFolderChanged();
 }
 
@@ -70,9 +88,10 @@ void Settings::setTheme(const QString &v)
 
 void Settings::setFfmpegPath(const QString &v)
 {
-    if (m_ffmpegPath == v) return;
-    m_ffmpegPath = v;
-    QSettings().setValue(QStringLiteral("ffmpegPath"), v);
+    const QString normalized = normalizePath(v);
+    if (m_ffmpegPath == normalized) return;
+    m_ffmpegPath = normalized;
+    QSettings().setValue(QStringLiteral("ffmpegPath"), normalized);
     emit ffmpegPathChanged();
 }
 
@@ -80,4 +99,77 @@ void Settings::resetDownloadFolder()
 {
     setDownloadFolder(QStandardPaths::writableLocation(QStandardPaths::MoviesLocation)
                       + QStringLiteral("/My Video Downloader"));
+}
+
+void Settings::setLanguage(const QString &v)
+{
+    if (m_language == v) return;
+    m_language = v;
+    QSettings().setValue(QStringLiteral("language"), v);
+    emit languageChanged();
+}
+
+void Settings::setNotificationsEnabled(bool v)
+{
+    if (m_notificationsEnabled == v) return;
+    m_notificationsEnabled = v;
+    QSettings().setValue(QStringLiteral("notificationsEnabled"), v);
+    emit notificationsEnabledChanged();
+}
+
+void Settings::setNotificationSound(bool v)
+{
+    if (m_notificationSound == v) return;
+    m_notificationSound = v;
+    QSettings().setValue(QStringLiteral("notificationSound"), v);
+    emit notificationSoundChanged();
+}
+
+void Settings::setSpeedLimitKB(int v)
+{
+    v = qMax(0, v);
+    if (m_speedLimitKB == v) return;
+    m_speedLimitKB = v;
+    QSettings().setValue(QStringLiteral("speedLimitKB"), v);
+    emit speedLimitKBChanged();
+}
+
+void Settings::setProxyType(const QString &v)
+{
+    if (m_proxyType == v) return;
+    m_proxyType = v;
+    QSettings().setValue(QStringLiteral("proxyType"), v);
+    emit proxyTypeChanged();
+}
+
+void Settings::setProxyHost(const QString &v)
+{
+    if (m_proxyHost == v) return;
+    m_proxyHost = v;
+    QSettings().setValue(QStringLiteral("proxyHost"), v);
+    emit proxyHostChanged();
+}
+
+void Settings::setProxyPort(int v)
+{
+    if (m_proxyPort == v) return;
+    m_proxyPort = v;
+    QSettings().setValue(QStringLiteral("proxyPort"), v);
+    emit proxyPortChanged();
+}
+
+void Settings::setProxyUser(const QString &v)
+{
+    if (m_proxyUser == v) return;
+    m_proxyUser = v;
+    QSettings().setValue(QStringLiteral("proxyUser"), v);
+    emit proxyUserChanged();
+}
+
+void Settings::setProxyPassword(const QString &v)
+{
+    if (m_proxyPassword == v) return;
+    m_proxyPassword = v;
+    QSettings().setValue(QStringLiteral("proxyPassword"), v);
+    emit proxyPasswordChanged();
 }
