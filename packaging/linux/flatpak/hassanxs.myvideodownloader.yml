@@ -1,0 +1,23 @@
+app-id: hassanxs.myvideodownloader
+runtime: org.kde.Platform
+runtime-version: "6.8"
+sdk: org.kde.Sdk
+command: my-video-downloader
+finish-args:
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=xdg-videos
+cleanup:
+  - /include
+  - /lib/cmake
+  - /share/cmake
+modules:
+  - name: my-video-downloader
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+    sources:
+      - type: dir
+        path: ../..

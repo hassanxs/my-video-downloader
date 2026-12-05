@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>hassanxs.myvideodownloader</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>My Video Downloader</name>
+  <summary>Download videos from many streaming sites</summary>
+  <description>
+    <p>
+      An independent, clean-room, cross-platform video downloader.
+      It can save media from YouTube, Vimeo, SoundCloud, Bilibili,
+      TikTok and other supported services, remux or convert files
+      with FFmpeg and subscribe to channels.
+    </p>
+    <p>This application has no affiliation with 4K Video Downloader+.</p>
+  </description>
+  <launchable type="desktop-id">hassanxs.myvideodownloader.desktop</launchable>
+  <url type="homepage">https://github.com/hassanxs/my-video-downloader</url>
+  <url type="bugtracker">https://github.com/hassanxs/my-video-downloader/issues</url>
+  <url type="help">https://github.com/hassanxs/my-video-downloader#readme</url>
+  <developer_name>hassanxs</developer_name>
+  <provides>
+    <binary>my-video-downloader</binary>
+  </provides>
+  <releases>
+    <release version="0.1.0" date="2026-12-05" type="development">
+      <description>
+        <p>First development milestone set: M0–M9 implemented.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1,7 +1,10 @@
 # Build
-build/
+build*/
 out/
 cmake-build-*/
+AppDir/
+.flatpak/
+*.zip
 .cmake/
 CMakeUserPresets.json
 compile_commands.json

@@ -159,22 +159,68 @@ enable_testing()
 
 # --- Install / package -------------------------------------------------------
 include(InstallRequiredSystemLibraries)
+
 install(TARGETS my-video-downloader
     BUNDLE DESTINATION .
     RUNTIME DESTINATION bin
 )
 
+set(APP_ID "hassanxs.myvideodownloader")
+
+if(WIN32)
+    install(FILES packaging/windows/icon.ico
+            DESTINATION share/icons RENAME ${APP_ID}.ico OPTIONAL)
+elseif(APPLE)
+    set_target_properties(my-video-downloader PROPERTIES
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"
+        MACOSX_BUNDLE_ICON_FILE "AppIcon")
+else()
+    install(FILES packaging/linux/my-video-downloader.desktop
+            DESTINATION share/applications
+            RENAME ${APP_ID}.desktop)
+    install(FILES packaging/linux/hassanxs.myvideodownloader.metainfo.xml
+            DESTINATION share/metainfo)
+    foreach(_size 16 24 32 48 64 128 256)
+        install(FILES packaging/assets/icon-${_size}.png
+                DESTINATION share/icons/hicolor/${_size}x${_size}/apps
+                RENAME my-video-downloader.png)
+    endforeach()
+endif()
+
 set(CPACK_PACKAGE_NAME "My Video Downloader")
 set(CPACK_PACKAGE_VENDOR "hassanxs")
-set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
 set(CPACK_PACKAGE_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
 set(CPACK_PACKAGE_VERSION_MINOR ${PROJECT_VERSION_MINOR})
 set(CPACK_PACKAGE_VERSION_PATCH ${PROJECT_VERSION_PATCH})
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
+    "Independent, clean-room video downloader for Windows, macOS and Linux.")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/hassanxs/my-video-downloader")
+set(CPACK_PACKAGE_CONTACT "hassanxs")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
+
 if(WIN32)
     set(CPACK_GENERATOR "WIX;ZIP")
+    # Fixed GUIDs so upgrades replace earlier versions cleanly.
+    set(CPACK_WIX_PRODUCT_GUID "7C1E2F40-1B2A-4C3D-9E5F-6A7B8C9D0E11")
+    set(CPACK_WIX_UPGRADE_GUID "1F2E3D4C-5B6A-4788-99A0-B1C2D3E4F506")
+    set(CPACK_WIX_PRODUCT_ICON "${CMAKE_SOURCE_DIR}/packaging/assets/icon.ico")
+    set(CPACK_WIX_LICENSE_RTF "${CMAKE_SOURCE_DIR}/packaging/windows/LICENSE.rtf")
+    set(CPACK_WIX_PROPERTY_ARPURLINFOABOUT "https://github.com/hassanxs/my-video-downloader")
+    set(CPACK_WIX_PROPERTY_ARPHELPLINK "https://github.com/hassanxs/my-video-downloader/issues")
+    set(CPACK_WIX_PROPERTY_ARPCOMMENTS "Independent clean-room implementation.")
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop;TGZ")
+    set(CPACK_DMG_VOLUME_NAME "My Video Downloader")
+    set(CPACK_DMG_FORMAT "UDZO")
 else()
     set(CPACK_GENERATOR "DEB;RPM;TGZ")
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "hassanxs")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "net")
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS
+        "libqt6core6, libqt6gui6, libqt6qml6, libqt6quick6, libqt6webengine6, libqt6sql6-sqlite, ffmpeg")
+    set(CPACK_RPM_PACKAGE_LICENSE "MIT")
+    set(CPACK_RPM_PACKAGE_GROUP "Applications/Multimedia")
+    set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtbase >= 6.8, qt6-qtdeclarative >= 6.8, qt6-qtwebengine >= 6.8, ffmpeg")
 endif()
+
 include(CPack)

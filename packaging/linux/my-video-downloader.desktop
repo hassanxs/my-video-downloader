@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=My Video Downloader
+GenericName=Video Downloader
+Comment=Download videos from YouTube, Vimeo, SoundCloud and more
+Exec=my-video-downloader %U
+Icon=my-video-downloader
+Terminal=false
+Categories=Network;FileTransfer;Video;
+Keywords=video;download;youtube;soundcloud;vimeo;
+StartupNotify=true
+MimeType=x-scheme-handler/myvideodownloader;

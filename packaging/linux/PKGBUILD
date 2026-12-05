@@ -1,0 +1,23 @@
+# Maintainer: hassanxs
+pkgname=my-video-downloader
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Independent, clean-room video downloader (YouTube, Vimeo, SoundCloud, Bilibili, TikTok and more)"
+arch=('x86_64')
+url="https://github.com/hassanxs/my-video-downloader"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-webengine' 'qt6-sql-sqlite' 'ffmpeg')
+makedepends=('cmake' 'ninja' 'qt6-tools')
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/hassanxs/my-video-downloader/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cmake -S "$srcdir/${pkgname}-${pkgver}" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

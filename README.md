@@ -8,8 +8,12 @@ and Linux. MIT-licensed.
 
 ## Status
 
-Early development (M0 scaffold). See `../clone-gap-study/implementation-plan.md`
-for the roadmap.
+Development milestones **M0–M9** implemented: shell, download engine,
+YouTube/other parsers, FFmpeg media pipeline, media list/details/browser,
+settings/control panel/license UI, subscriptions with client-side daily
+limits, and packaging/signing/notarization configuration. See
+`../clone-gap-study/implementation-plan.md` for the roadmap and
+[packaging/README.md](packaging/README.md) for installer instructions.
 
 ## Requirements
 
@@ -42,6 +46,13 @@ C:\Qt\6.8.3\msvc2022_64\bin\windeployqt.exe --debug --no-translations --qmldir q
 ```
 
 Without this you will see `Qt6Guid.dll was not found` when launching the exe.
+
+## Packages
+
+MSI/ZIP (Windows), DMG/TGZ (macOS) and DEB/RPM/TGZ/AppImage/Flatpak (Linux)
+are produced from `packaging/` — see
+[packaging/README.md](packaging/README.md). GitHub Releases are created
+automatically for `v*` tags.
 
 ## Licence
 
