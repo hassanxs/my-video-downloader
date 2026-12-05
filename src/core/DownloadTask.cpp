@@ -62,8 +62,21 @@ void DownloadTask::start()
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setTransferTimeout(30000);
+    // Optional per-item headers (e.g. YouTube referer required by googlevideo).
+    const QString rawHeaders = m_item->headers();
+    if (!rawHeaders.isEmpty()) {
+        const QStringList lines = rawHeaders.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        for (QString line : lines) {
+            const int colon = line.indexOf(QLatin1Char(':'));
+            if (colon > 0)
+                request.setRawHeader(line.left(colon).trimmed().toUtf8(),
+                                     line.mid(colon + 1).trimmed().toUtf8());
+        }
+    }
     if (m_resumeOffset > 0)
         request.setRawHeader("Range", "bytes=" + QByteArray::number(m_resumeOffset) + '-');
+    else
+        request.setRawHeader("Range", "bytes=0-");
 
     m_item->setState(DownloadItem::Downloading);
     m_reply = m_nam->get(request);

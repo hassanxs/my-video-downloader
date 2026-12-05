@@ -10,11 +10,13 @@
 #include <QtGlobal>
 #include <QStandardPaths>
 #include <QDir>
+#include <QTimer>
 #include <cstdio>
 
 #include "core/Settings.h"
 #include "core/Database.h"
 #include "core/DownloadManager.h"
+#include "core/DownloadItem.h"
 #include "core/DownloadListModel.h"
 #include "core/MediaProxyModel.h"
 #include "core/FolderBrowser.h"
@@ -80,6 +82,28 @@ int main(int argc, char *argv[])
         fprintf(stderr, "Failed to load %s\n", qPrintable(url.toString()));
         return -1;
     }
+
+    // --- Headless autopilot (used by local tests; not needed in production) --
+    QString autoUrl;
+    int quitAfterSeconds = 0;
+    for (int i = 1; i < argc; ++i) {
+        const QString arg = QString::fromLocal8Bit(argv[i]);
+        if (arg == QLatin1String("--url") && i + 1 < argc)
+            autoUrl = QString::fromLocal8Bit(argv[++i]);
+        else if (arg == QLatin1String("--quit-after") && i + 1 < argc)
+            quitAfterSeconds = QString::fromLocal8Bit(argv[++i]).toInt();
+    }
+    if (!autoUrl.isEmpty()) {
+        QObject::connect(&manager, &DownloadManager::itemAdded, &manager,
+                         [](DownloadItem *item) {
+            fprintf(stderr, "AUTOTEST added: %s | quality=%s | format=%s | file=%s\n",
+                    qPrintable(item->title()), qPrintable(item->quality()),
+                    qPrintable(item->format()), qPrintable(item->fileName()));
+        });
+        QTimer::singleShot(400, &manager, [&, autoUrl]() { manager.pasteUrl(autoUrl); });
+    }
+    if (quitAfterSeconds > 0)
+        QTimer::singleShot(quitAfterSeconds * 1000, &app, &QGuiApplication::quit);
 
     return app.exec();
 }

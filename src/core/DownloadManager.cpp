@@ -245,8 +245,10 @@ void DownloadManager::pasteUrl(const QString &url)
     }
 
     DownloadItem *direct = enqueue(u.toString(), deriveFileName(u), QStringLiteral("mp4"), QString());
-    if (direct)
-        emit toast(tr("Added"), tr("Download queued."), QStringLiteral("info"));}
+    if (direct) {
+        emit toast(tr("Added"), tr("Download queued."), QStringLiteral("info"));
+        scheduleNext();
+    }}
 
 bool DownloadManager::supportsUrl(const QString &url) const
 {
@@ -278,6 +280,7 @@ DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
     }
 
     const QString folder = m_settings->downloadFolder();
+    QDir().mkpath(folder);
     QString fileName = uniqueFileName(folder, title);
 
     // Ensure a file extension when the source has none.
@@ -318,7 +321,6 @@ DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
         m_database->saveItem(item);
     });
 
-    scheduleNext();
     return item;
 }
 
@@ -331,14 +333,20 @@ void DownloadManager::onYouTubeResolved(const QString &videoId, const QString &t
     Q_UNUSED(videoId); Q_UNUSED(mimeType);
 
     const QString niceTitle = sanitizeFileName(title.isEmpty() ? QStringLiteral("youtube_video") : title);
+    // googlevideo rejects requests without the YouTube referer (HTTP 403).
+    const QString headers = QStringLiteral(
+        "Referer: https://www.youtube.com/\r\n"
+        "Origin: https://www.youtube.com\r\n"
+        "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\r\n");
     DownloadItem *item = enqueue(directUrl, niceTitle, container, qualityLabel,
                                  DownloadItem::Progressive, durationSeconds,
-                                 QString(), thumbnail, author,
+                                 headers, thumbnail, author,
                                  QStringLiteral("youtube"));
     if (!item)
         return;
     item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
+    scheduleNext();
 }
 
 void DownloadManager::onYouTubeAdaptive(const QString &videoId, const QString &title,
@@ -350,15 +358,20 @@ void DownloadManager::onYouTubeAdaptive(const QString &videoId, const QString &t
     Q_UNUSED(videoId);
 
     QString base = title.isEmpty() ? QStringLiteral("youtube_video") : sanitizeFileName(title);
+    const QString headers = QStringLiteral(
+        "Referer: https://www.youtube.com/\r\n"
+        "Origin: https://www.youtube.com\r\n"
+        "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\r\n");
     DownloadItem *item = enqueue(videoUrl, base, container, qualityLabel,
                                  DownloadItem::Adaptive, durationSeconds,
-                                 QString(), thumbnail, author,
+                                 headers, thumbnail, author,
                                  QStringLiteral("youtube"));
     if (!item)
         return;
     item->setSecondaryUrl(audioUrl);
     item->setCaptionUrl(captionUrl);
     emit toast(tr("Added"), title, QStringLiteral("info"));
+    scheduleNext();
 }
 
 void DownloadManager::onYouTubeFailed(const QString &videoId, const QString &error)
@@ -393,6 +406,7 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
     if (!item)
         return;
     emit toast(tr("Added"), title.isEmpty() ? base : title, QStringLiteral("info"));
+    scheduleNext();
 }
 
 void DownloadManager::onParserFailed(const QString &serviceId, const QUrl &source, const QString &error)
@@ -522,7 +536,8 @@ void DownloadManager::scheduleNext()
             inputs << item->url();
             if (!item->secondaryUrl().isEmpty())
                 inputs << item->secondaryUrl();
-            auto *ffmpeg = new FfmpegTask(item, inputs, item->streamType() == DownloadItem::Dash, this);
+            auto *ffmpeg = new FfmpegTask(item, inputs, item->streamType() == DownloadItem::Dash,
+                                          m_nam, this);
             m_ffmpegTasks.append(ffmpeg);
             ++running;
             connect(ffmpeg, &FfmpegTask::finished, this, &DownloadManager::onFfmpegFinished);

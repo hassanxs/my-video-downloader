@@ -6,8 +6,10 @@
 
 class QNetworkAccessManager;
 
-// Resolves a YouTube watch/shorts URL to a direct media URL using the public
-// InnerTube `player` endpoint (ANDROID/IOS client contexts).
+// Resolves a YouTube watch/shorts URL to direct media URLs using the public
+// InnerTube `player` endpoint. Several client contexts are queried in parallel
+// and the highest-resolution result wins — mobile clients routinely expose
+// 4K/8K that web clients hide behind signature challenges.
 class YouTubeEngine : public QObject
 {
     Q_OBJECT
@@ -26,6 +28,8 @@ public:
         QString androidSdk;   // empty = not Android
         QString deviceModel;  // empty = not iOS
         QString clientScreen; // e.g. EMBED
+        QString userAgent;    // empty = use default
+        QString clientNameHeader; // X-YouTube-Client-Name
     };
     static QList<ClientContext> defaultContexts();
 
@@ -56,14 +60,34 @@ private slots:
     void onPlayerFinished();
 
 private:
-    void fetchPlayer(const QString &videoId, const ClientContext &ctx, int attempt);
-    void emitResolved(const QString &videoId, const QJsonObject &player, const QUrl &directUrl,
-                      const QString &mime, const QString &quality, const QString &container);
+    struct Candidate {
+        int pixels = 0;
+        bool muxed = false;
+        QString videoUrl;
+        QString audioUrl;
+        QString mime;
+        QString qualityLabel;
+        QString container;
+        QString title;
+        QString author;
+        qint64 durationSeconds = 0;
+        QString thumbnail;
+        QString captionUrl;
+    };
+
+    void fetchPlayer(const QString &videoId, const ClientContext &ctx, int index);
+    void handlePlayerResponse(const QString &videoId, int index, const QByteArray &data,
+                              const QString &networkError);
+    Candidate bestCandidateForPlayer(const QJsonObject &player) const;
+    void finishResolution(const QString &videoId);
     static QString defaultCaptionUrl(const QJsonObject &player);
-    void tryNextContext(const QString &videoId, int attempt);
+    static QString commonString(const QJsonObject &player, const char *key);
 
     QNetworkAccessManager *m_nam = nullptr;
     QString m_pendingVideoId;
-    int m_attempt = 0;
+    int m_pending = 0;
+    int m_total = 0;
+    Candidate m_best;
     QString m_lastError;
+    bool m_haveResult = false;
 };
