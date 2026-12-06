@@ -4,6 +4,8 @@
 #include <QString>
 #include <QDir>
 
+class QTranslator;
+
 // Thin QSettings wrapper exposed to QML.
 class Settings : public QObject
 {
@@ -73,6 +75,7 @@ public:
     void setMaxItemsPerDay(int v);
 
     Q_INVOKABLE void resetDownloadFolder();
+    void applyLanguage(const QString &lang);
 
 signals:
     void downloadFolderChanged();
@@ -112,6 +115,7 @@ private:
     int m_proxyPort = 0;
     QString m_proxyUser;
     QString m_proxyPassword;
+    QTranslator *m_translator = nullptr;
     bool m_dailyLimitEnabled = false;
     int m_dailyLimitMB = 1024;
     int m_maxItemsPerDay = 0;

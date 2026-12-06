@@ -4,6 +4,8 @@
 #include <QStandardPaths>
 #include <QDir>
 #include <QUrl>
+#include <QCoreApplication>
+#include <QTranslator>
 
 static QString normalizePath(const QString &value)
 {
@@ -37,6 +39,7 @@ Settings::Settings(QObject *parent)
     m_dailyLimitEnabled = s.value(QStringLiteral("dailyLimitEnabled"), false).toBool();
     m_dailyLimitMB = s.value(QStringLiteral("dailyLimitMB"), 1024).toInt();
     m_maxItemsPerDay = s.value(QStringLiteral("maxItemsPerDay"), 0).toInt();
+    applyLanguage(m_language);
 }
 
 void Settings::setDownloadFolder(const QString &v)
@@ -109,7 +112,28 @@ void Settings::setLanguage(const QString &v)
     if (m_language == v) return;
     m_language = v;
     QSettings().setValue(QStringLiteral("language"), v);
+    applyLanguage(v);
     emit languageChanged();
+}
+
+void Settings::applyLanguage(const QString &lang)
+{
+    if (m_translator) {
+        QCoreApplication::removeTranslator(m_translator);
+        m_translator->deleteLater();
+        m_translator = nullptr;
+    }
+    QString code = lang;
+    if (code == QLatin1String("system") || code.isEmpty() || code == QLatin1String("en"))
+        return;
+    auto *translator = new QTranslator(this);
+    const QString file = QStringLiteral(":/i18n/myvideodownloader_") + code;
+    if (translator->load(file)) {
+        QCoreApplication::installTranslator(translator);
+        m_translator = translator;
+    } else {
+        translator->deleteLater();
+    }
 }
 
 void Settings::setNotificationsEnabled(bool v)

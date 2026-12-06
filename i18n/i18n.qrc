@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/i18n">
+        <file alias="myvideodownloader_es.qm">myvideodownloader_es.qm</file>
+        <file alias="myvideodownloader_de.qm">myvideodownloader_de.qm</file>
+    </qresource>
+</RCC>

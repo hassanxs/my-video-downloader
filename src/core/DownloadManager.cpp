@@ -11,6 +11,8 @@
 #include "services/SoundCloudParser.h"
 #include "services/BilibiliParser.h"
 #include "services/TikTokParser.h"
+#include "services/RumbleParser.h"
+#include "services/AdultSiteParser.h"
 #include "media/FfmpegTask.h"
 #include "media/MediaPipeline.h"
 
@@ -74,6 +76,15 @@ void DownloadManager::setupParsers()
     m_parsers->addParser(new SoundCloudParser(m_nam, m_parsers));
     m_parsers->addParser(new BilibiliParser(m_nam, m_parsers));
     m_parsers->addParser(new TikTokParser(m_nam, m_parsers));
+    m_parsers->addParser(new RumbleParser(m_nam, m_parsers));
+
+    // Adult platforms: page-scrape resolvers (honour the app proxy setting).
+    m_parsers->addParser(new AdultSiteParser(
+        { QStringLiteral("xnxx"), { QStringLiteral("xnxx.com") } }, m_nam, m_parsers));
+    m_parsers->addParser(new AdultSiteParser(
+        { QStringLiteral("xvideos"), { QStringLiteral("xvideos.com") } }, m_nam, m_parsers));
+    m_parsers->addParser(new AdultSiteParser(
+        { QStringLiteral("redtube"), { QStringLiteral("redtube.com") } }, m_nam, m_parsers));
 
     // oEmbed-based metadata / photo resolvers
     m_parsers->addParser(new OEmbedMetadataParser(
@@ -91,16 +102,12 @@ void DownloadManager::setupParsers()
 
     // Not implemented yet (recognised so the UI can report it clearly)
     const QList<QPair<QString, QStringList>> stubs = {
-        { QStringLiteral("rumble"), { QStringLiteral("rumble.com") } },
         { QStringLiteral("twitch"), { QStringLiteral("twitch.tv") } },
         { QStringLiteral("likee"), { QStringLiteral("likee.com"), QStringLiteral("likee.video") } },
         { QStringLiteral("niconico"), { QStringLiteral("nicovideo.jp") } },
         { QStringLiteral("naver"), { QStringLiteral("blog.naver.com"), QStringLiteral("tv.naver.com") } },
         { QStringLiteral("rai"), { QStringLiteral("raiplay.it"), QStringLiteral("rai.it") } },
         { QStringLiteral("bitchute"), { QStringLiteral("bitchute.com") } },
-        { QStringLiteral("xvideos"), { QStringLiteral("xvideos.com") } },
-        { QStringLiteral("xnxx"), { QStringLiteral("xnxx.com") } },
-        { QStringLiteral("redtube"), { QStringLiteral("redtube.com") } },
         { QStringLiteral("instagram"), { QStringLiteral("instagram.com") } },
         { QStringLiteral("tumblr"), { QStringLiteral("tumblr.com") } },
         { QStringLiteral("vine"), { QStringLiteral("vine.co") } },

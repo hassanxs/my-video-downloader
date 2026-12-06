@@ -64,6 +64,8 @@ int main(int argc, char *argv[])
 
     // --- Engine --------------------------------------------------------------
     QQmlApplicationEngine engine;
+    QObject::connect(&settings, &Settings::languageChanged, &engine,
+                     [&engine]() { engine.retranslate(); });
     engine.rootContext()->setContextProperty(QStringLiteral("settings"), &settings);
     engine.rootContext()->setContextProperty(QStringLiteral("downloadManager"), &manager);
     engine.rootContext()->setContextProperty(QStringLiteral("downloadModel"), &model);
@@ -88,12 +90,15 @@ int main(int argc, char *argv[])
 
     // --- Headless autopilot (used by local tests; not needed in production) --
     QString autoUrl;
+    QString subscribeUrl;
     int quitAfterSeconds = 0;
     bool provisionFfmpeg = false;
     for (int i = 1; i < argc; ++i) {
         const QString arg = QString::fromLocal8Bit(argv[i]);
         if (arg == QLatin1String("--url") && i + 1 < argc)
             autoUrl = QString::fromLocal8Bit(argv[++i]);
+        else if (arg == QLatin1String("--subscribe") && i + 1 < argc)
+            subscribeUrl = QString::fromLocal8Bit(argv[++i]);
         else if (arg == QLatin1String("--quit-after") && i + 1 < argc)
             quitAfterSeconds = QString::fromLocal8Bit(argv[++i]).toInt();
         else if (arg == QLatin1String("--provision-ffmpeg"))
@@ -116,6 +121,14 @@ int main(int argc, char *argv[])
                     qPrintable(item->format()), qPrintable(item->fileName()));
         });
         QTimer::singleShot(400, &manager, [&, autoUrl]() { manager.pasteUrl(autoUrl); });
+    }
+    if (!subscribeUrl.isEmpty()) {
+        QTimer::singleShot(600, &subscriptionManager, [&, subscribeUrl]() {
+            subscriptionManager.add(subscribeUrl);
+            const QVariantList items = subscriptionManager.list();
+            if (!items.isEmpty())
+                subscriptionManager.checkNow(items.first().toMap().value(QStringLiteral("id")).toString());
+        });
     }
     if (quitAfterSeconds > 0)
         QTimer::singleShot(quitAfterSeconds * 1000, &app, &QGuiApplication::quit);

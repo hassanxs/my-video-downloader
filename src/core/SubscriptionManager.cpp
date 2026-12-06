@@ -14,6 +14,7 @@
 #include <QXmlStreamReader>
 #include <QRegularExpression>
 #include <QDateTime>
+#include <cstdio>
 
 SubscriptionManager::SubscriptionManager(Settings *settings, Database *database,
                                          DownloadManager *downloadManager, QObject *parent)
@@ -208,7 +209,7 @@ void SubscriptionManager::checkSubscription(const QVariantMap &sub)
 
     QNetworkRequest request(QUrl(feedUrl.isEmpty() ? url : feedUrl));
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Mozilla/5.0 (compatible; MyVideoDownloader)"));
+                      QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"));
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setTransferTimeout(20000);
@@ -266,14 +267,23 @@ void SubscriptionManager::onReplyFinished()
         return;
     }
 
-    // Page mode: find a channel id, then fall back to a direct video id.
-    const QRegularExpression channelRe(QStringLiteral("(UC[A-Za-z0-9_-]{22})"));
-    const auto cm = channelRe.match(html);
-    if (cm.hasMatch()) {
+    // Page mode: find the real channel id, then use its feed.
+    static const QList<QRegularExpression> channelRes = {
+        QRegularExpression(QStringLiteral("\"externalId\"\\s*:\\s*\"(UC[A-Za-z0-9_-]{22})\"")),
+        QRegularExpression(QStringLiteral("rel=\"canonical\" href=\"https://www\\.youtube\\.com/channel/(UC[A-Za-z0-9_-]{22})\"")),
+        QRegularExpression(QStringLiteral("<meta itemprop=\"identifier\" content=\"(UC[A-Za-z0-9_-]{22})\"")),
+        QRegularExpression(QStringLiteral("\"channelId\"\\s*:\\s*\"(UC[A-Za-z0-9_-]{22})\"")),
+    };
+    QString channelId;
+    for (const QRegularExpression &re : channelRes) {
+        const auto m = re.match(html);
+        if (m.hasMatch()) { channelId = m.captured(1); break; }
+    }
+    if (!channelId.isEmpty()) {
         QNetworkRequest request(QUrl(QStringLiteral(
-            "https://www.youtube.com/feeds/videos.xml?channel_id=") + cm.captured(1)));
+            "https://www.youtube.com/feeds/videos.xml?channel_id=") + channelId));
         request.setHeader(QNetworkRequest::UserAgentHeader,
-                          QStringLiteral("Mozilla/5.0 (compatible; MyVideoDownloader)"));
+                          QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"));
         request.setTransferTimeout(20000);
         QNetworkReply *next = m_nam->get(request);
         next->setProperty("subscriptionId", id);
@@ -298,13 +308,15 @@ void SubscriptionManager::handleCheckResult(const QString &id, const QString &vi
 
     sub.insert(QStringLiteral("lastChecked"),
                QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-    if (!title.isEmpty() && sub.value(QStringLiteral("title")).toString().isEmpty())
+    if (!title.isEmpty())
         sub.insert(QStringLiteral("title"), title);
 
     if (!error.isEmpty()) {
         persist(sub);
         replaceSubscription(id, sub);
         emit changed();
+        if (qEnvironmentVariableIsSet("MVD_DEBUG_SUB"))
+            fprintf(stderr, "SUB check error: %s\n", qPrintable(error));
         emit message(tr("Subscription"), error, QStringLiteral("error"));
         return;
     }

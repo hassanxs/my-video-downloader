@@ -63,6 +63,10 @@ set(MVD_SOURCES
     src/services/BilibiliParser.cpp
     src/services/TikTokParser.h
     src/services/TikTokParser.cpp
+    src/services/RumbleParser.h
+    src/services/RumbleParser.cpp
+    src/services/AdultSiteParser.h
+    src/services/AdultSiteParser.cpp
     src/media/FfmpegTask.h
     src/media/FfmpegTask.cpp
     src/media/MediaPipeline.h
@@ -114,6 +118,7 @@ qt_add_qml_module(my-video-downloader
         qml/views/SubscriptionsView.qml
     RESOURCES
         resources/icons/app-icon.svg
+        i18n/i18n.qrc
 )
 
 target_include_directories(my-video-downloader PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")

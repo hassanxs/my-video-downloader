@@ -32,7 +32,8 @@ description: Status of each supported service/parser in My Video Downloader.
     <tr><td>Flickr</td><td><span class="badge partial">oEmbed</span></td>
         <td>Public oEmbed metadata / photo resolution.</td></tr>
     <tr><td>Twitch</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
-    <tr><td>Rumble</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
+    <tr><td>Rumble</td><td><span class="badge partial">Implemented</span></td>
+        <td>Embed-page MP4 extraction; the live site returned 403 from the build/test network, so end-to-end needs a residential connection or proxy.</td></tr>
     <tr><td>Tumblr</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
     <tr><td>Likee</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
     <tr><td>Nico (Niconico)</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
@@ -40,9 +41,12 @@ description: Status of each supported service/parser in My Video Downloader.
     <tr><td>Rai</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
     <tr><td>BitChute</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
     <tr><td>Instagram</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
-    <tr><td>XVideos</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
-    <tr><td>XNXX</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
-    <tr><td>RedTube</td><td><span class="badge">Stub</span></td><td>Recognised; parser pending.</td></tr>
+    <tr><td>XVideos</td><td><span class="badge partial">Implemented</span></td>
+        <td>Page-scrape MP4 extraction; route through the proxy in Preferences → Connection. Not verified from this network.</td></tr>
+    <tr><td>XNXX</td><td><span class="badge partial">Implemented</span></td>
+        <td>Page-scrape MP4 extraction; route through the proxy in Preferences → Connection. Not verified from this network.</td></tr>
+    <tr><td>RedTube</td><td><span class="badge partial">Implemented</span></td>
+        <td>Page-scrape MP4 extraction; route through the proxy in Preferences → Connection. Not verified from this network.</td></tr>
     <tr><td>Vine</td><td><span class="badge">Legacy</span></td><td>Site defunct; retained per scope decision.</td></tr>
     <tr><td>Megavideo</td><td><span class="badge">Legacy</span></td><td>Site defunct; retained per scope decision.</td></tr>
   </tbody>
