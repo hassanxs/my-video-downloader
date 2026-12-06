@@ -44,6 +44,8 @@ set(MVD_SOURCES
     src/core/FolderBrowser.cpp
     src/core/SubscriptionManager.h
     src/core/SubscriptionManager.cpp
+    src/core/FfmpegProvisioner.h
+    src/core/FfmpegProvisioner.cpp
     src/youtube/YouTubeEngine.cpp
     src/youtube/YouTubeEngine.h
     src/services/ParserRegistry.cpp
@@ -93,6 +95,7 @@ qt_add_qml_module(my-video-downloader
         qml/components/ConvertDialog.qml
         qml/components/DetailRow.qml
         qml/components/EmptyState.qml
+        qml/components/FfmpegDialog.qml
         qml/components/IconButton.qml
         qml/components/MessageDialog.qml
         qml/components/PasteDialog.qml

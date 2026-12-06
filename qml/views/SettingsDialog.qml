@@ -183,6 +183,22 @@ Dialog {
                             SecondaryButton { text: qsTr("Browse"); onClicked: ffmpegDialog.open() }
                         }
 
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Label {
+                                visible: !ffmpegProvisioner.installed
+                                text: qsTr("⚠ ffmpeg was not found")
+                                color: Theme.error
+                                font.pixelSize: Theme.h3
+                            }
+                            SecondaryButton {
+                                visible: !ffmpegProvisioner.installed
+                                text: qsTr("Download ffmpeg…")
+                                onClicked: ffmpegSetup.open()
+                            }
+                        }
+
                         Label { text: qsTr("Storage"); font.pixelSize: Theme.h3; color: Theme.textSecondary }
                         RowLayout {
                             Layout.fillWidth: true
@@ -344,4 +360,6 @@ Dialog {
             }
         }
     }
+
+    FfmpegDialog { id: ffmpegSetup }
 }

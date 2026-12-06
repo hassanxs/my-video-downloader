@@ -21,6 +21,7 @@
 #include "core/MediaProxyModel.h"
 #include "core/FolderBrowser.h"
 #include "core/SubscriptionManager.h"
+#include "core/FfmpegProvisioner.h"
 #include "AppActions.h"
 
 static void messageHandler(QtMsgType, const QMessageLogContext &, const QString &msg)
@@ -53,6 +54,7 @@ int main(int argc, char *argv[])
 
     DownloadManager manager(&settings, &database);
     SubscriptionManager subscriptionManager(&settings, &database, &manager);
+    FfmpegProvisioner ffmpegProvisioner(&settings);
     DownloadListModel model(&manager);
     MediaProxyModel mediaProxy;
     mediaProxy.setSourceModel(&model);
@@ -67,6 +69,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("downloadModel"), &model);
     engine.rootContext()->setContextProperty(QStringLiteral("mediaProxy"), &mediaProxy);
     engine.rootContext()->setContextProperty(QStringLiteral("subscriptionManager"), &subscriptionManager);
+    engine.rootContext()->setContextProperty(QStringLiteral("ffmpegProvisioner"), &ffmpegProvisioner);
     engine.rootContext()->setContextProperty(QStringLiteral("appActions"), &appActions);
 
     qmlRegisterType<FolderBrowser>("MyVideoDownloader", 1, 0, "FolderBrowser");
@@ -86,12 +89,24 @@ int main(int argc, char *argv[])
     // --- Headless autopilot (used by local tests; not needed in production) --
     QString autoUrl;
     int quitAfterSeconds = 0;
+    bool provisionFfmpeg = false;
     for (int i = 1; i < argc; ++i) {
         const QString arg = QString::fromLocal8Bit(argv[i]);
         if (arg == QLatin1String("--url") && i + 1 < argc)
             autoUrl = QString::fromLocal8Bit(argv[++i]);
         else if (arg == QLatin1String("--quit-after") && i + 1 < argc)
             quitAfterSeconds = QString::fromLocal8Bit(argv[++i]).toInt();
+        else if (arg == QLatin1String("--provision-ffmpeg"))
+            provisionFfmpeg = true;
+    }
+    if (provisionFfmpeg) {
+        QObject::connect(&ffmpegProvisioner, &FfmpegProvisioner::finished,
+                         [](bool ok, const QString &path, const QString &error) {
+            fprintf(stderr, "PROVISION finished ok=%d path=%s error=%s\n",
+                    ok ? 1 : 0, qPrintable(path), qPrintable(error));
+        });
+        QTimer::singleShot(500, &ffmpegProvisioner,
+                           &FfmpegProvisioner::downloadAndInstall);
     }
     if (!autoUrl.isEmpty()) {
         QObject::connect(&manager, &DownloadManager::itemAdded, &manager,

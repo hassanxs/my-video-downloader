@@ -129,12 +129,21 @@ ApplicationWindow {
     LicenseDialog { id: licenseDialog }
     AboutDialog { id: aboutDialog }
     ConvertDialog { id: convertDialog }
+    FfmpegDialog { id: ffmpegDialog }
 
     Component.onCompleted: {
         Theme.mode = settings.theme
         downloadManager.toast.connect(function(title, message, type) {
             if (settings.notificationsEnabled)
                 notif.push(type, title, message)
+            if (type === "error" && message.indexOf("ffmpeg") >= 0)
+                ffmpegDialog.open()
+        })
+        ffmpegProvisioner.finished.connect(function(ok, path, error) {
+            if (ok)
+                notif.push("done", qsTr("ffmpeg"), qsTr("Installed %1").arg(path))
+            else
+                notif.push("error", qsTr("ffmpeg"), error)
         })
         subscriptionManager.message.connect(function(title, message, type) {
             if (settings.notificationsEnabled)
