@@ -3,13 +3,18 @@
 #include <QObject>
 #include <QString>
 #include <QUrl>
+#include <QJsonObject>
 
 class QNetworkAccessManager;
 
-// Resolves a YouTube watch/shorts URL to direct media URLs using the public
-// InnerTube `player` endpoint. Several client contexts are queried in parallel
-// and the highest-resolution result wins — mobile clients routinely expose
-// 4K/8K that web clients hide behind signature challenges.
+// Resolves a YouTube watch/shorts URL to direct media URLs using InnerTube.
+//
+// The working recipe mirrors what desktop downloaders actually send:
+//  * fetch the watch page once for `signatureTimestamp` + `visitorData`,
+//  * query TV / visionOS / mobile-web clients (Android is now SABR-only for
+//    many videos and returns unusable streams),
+//  * send per-client Origin / X-YouTube-Client-* / User-Agent headers,
+//  * keep the highest-resolution candidate across all clients.
 class YouTubeEngine : public QObject
 {
     Q_OBJECT
@@ -20,16 +25,19 @@ public:
     Q_INVOKABLE bool isYouTubeUrl(const QString &url) const;
     Q_INVOKABLE void resolve(const QString &url);
 
-    // Client contexts (mirrors the reference app's client list).
     struct ClientContext {
         QString name;
         QString version;
         QString apiKey;
-        QString androidSdk;   // empty = not Android
-        QString deviceModel;  // empty = not iOS
-        QString clientScreen; // e.g. EMBED
-        QString userAgent;    // empty = use default
-        QString clientNameHeader; // X-YouTube-Client-Name
+        QString androidSdk;
+        QString deviceMake;
+        QString deviceModel;
+        QString osName;
+        QString osVersion;
+        QString clientScreen;
+        QString userAgent;
+        QString clientNameHeader;
+        bool embedded; // add thirdParty.embedUrl
     };
     static QList<ClientContext> defaultContexts();
 
@@ -58,6 +66,7 @@ signals:
 
 private slots:
     void onPlayerFinished();
+    void onWatchPageFinished();
 
 private:
     struct Candidate {
@@ -75,19 +84,21 @@ private:
         QString captionUrl;
     };
 
+    void fetchWatchPage(const QString &videoId);
+    void startClientQueries(const QString &videoId);
     void fetchPlayer(const QString &videoId, const ClientContext &ctx, int index);
     void handlePlayerResponse(const QString &videoId, int index, const QByteArray &data,
                               const QString &networkError);
     Candidate bestCandidateForPlayer(const QJsonObject &player) const;
     void finishResolution(const QString &videoId);
     static QString defaultCaptionUrl(const QJsonObject &player);
-    static QString commonString(const QJsonObject &player, const char *key);
 
     QNetworkAccessManager *m_nam = nullptr;
     QString m_pendingVideoId;
     int m_pending = 0;
-    int m_total = 0;
     Candidate m_best;
     QString m_lastError;
     bool m_haveResult = false;
+    qint64 m_signatureTimestamp = 0;
+    QString m_visitorData;
 };

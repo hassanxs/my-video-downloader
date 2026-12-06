@@ -537,7 +537,8 @@ void DownloadManager::scheduleNext()
             if (!item->secondaryUrl().isEmpty())
                 inputs << item->secondaryUrl();
             auto *ffmpeg = new FfmpegTask(item, inputs, item->streamType() == DownloadItem::Dash,
-                                          m_nam, this);
+                                          m_nam, item->serviceId() == QLatin1String("youtube"),
+                                          this);
             m_ffmpegTasks.append(ffmpeg);
             ++running;
             connect(ffmpeg, &FfmpegTask::finished, this, &DownloadManager::onFfmpegFinished);

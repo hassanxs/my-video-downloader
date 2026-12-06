@@ -18,7 +18,8 @@ class FfmpegTask : public QObject
     Q_OBJECT
 public:
     FfmpegTask(DownloadItem *item, const QStringList &inputUrls, bool dash,
-               QNetworkAccessManager *nam, QObject *parent = nullptr);
+               QNetworkAccessManager *nam, bool preferLocal = false,
+               QObject *parent = nullptr);
 
     void start();
     void cancel();
@@ -36,6 +37,7 @@ private slots:
 
 private:
     void runFfmpeg(const QStringList &inputs);
+    bool beginStaging();
     static QString ffmpegBinary();
     QString stageInput(const QString &url, int index);
     void cleanupStaged();
@@ -48,5 +50,6 @@ private:
     QProcess *m_proc = nullptr;
     bool m_cancelled = false;
     bool m_retriedLocal = false;
+    bool m_preferLocal = false;
     QStringList m_stagedFiles;
 };

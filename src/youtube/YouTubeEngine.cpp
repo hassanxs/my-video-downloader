@@ -4,11 +4,11 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QJsonArray>
-#include <QUrlQuery>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QRegularExpression>
+#include <QUrlQuery>
 
 YouTubeEngine::YouTubeEngine(QNetworkAccessManager *nam, QObject *parent)
     : QObject(parent)
@@ -18,32 +18,55 @@ YouTubeEngine::YouTubeEngine(QNetworkAccessManager *nam, QObject *parent)
 
 QList<YouTubeEngine::ClientContext> YouTubeEngine::defaultContexts()
 {
-    return {
-        // iOS usually exposes the highest resolutions with plain URLs.
-        { QStringLiteral("IOS"), QStringLiteral("20.10.4"),
-          QStringLiteral("AIzaSyB-63vPrdThhKuerbB2N_l70fzfj_9tL1Q"),
-          QString(), QStringLiteral("iPhone14,3"), QString(),
-          QStringLiteral("com.google.ios.youtube/20.10.4 (iPhone14,3; U; CPU iOS 17_4 like Mac OS X;) gzip"),
-          QString() },
-        // Android embed: wide compatibility, often 1440p/4K with plain URLs.
-        { QStringLiteral("ANDROID"), QStringLiteral("20.10.38"),
-          QStringLiteral("AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w"),
-          QStringLiteral("30"), QString(), QStringLiteral("EMBED"),
-          QStringLiteral("com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"),
-          QStringLiteral("3") },
-        // Plain Android as a fallback.
-        { QStringLiteral("ANDROID"), QStringLiteral("20.10.38"),
-          QStringLiteral("AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w"),
-          QStringLiteral("30"), QString(), QString(),
-          QStringLiteral("com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"),
-          QStringLiteral("3") },
-        // Mobile web.
-        { QStringLiteral("MWEB"), QStringLiteral("2.20240101.01.00"),
-          QStringLiteral("AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"),
-          QString(), QString(), QString(),
-          QStringLiteral("Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36"),
-          QString() },
-    };
+    QList<ClientContext> list;
+    // visionOS: currently the most reliable high-resolution client.
+    list.append(ClientContext{
+        QStringLiteral("VISIONOS"), QStringLiteral("1.02"),
+        QString(), QString(), QStringLiteral("Apple"),
+        QStringLiteral("RealityDevice17,1"), QStringLiteral("visionOS"),
+        QStringLiteral("26.5.23O471"), QString(),
+        QStringLiteral("Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 "
+                       "(KHTML, like Gecko) Version/26.0 Safari/605.1.15"),
+        QStringLiteral("101"), false });
+    // Samsung TV (vendor's first-choice client).
+    list.append(ClientContext{
+        QStringLiteral("TVHTML5"), QStringLiteral("5.20260707"),
+        QString(), QString(), QStringLiteral("Samsung"),
+        QStringLiteral("UKS9800"), QStringLiteral("Tizen"),
+        QStringLiteral("2.4.0"), QString(),
+        QStringLiteral("Mozilla/5.0 (SMART-TV; Linux; Tizen 2.4.0) AppleWebKit/538.1 "
+                       "(KHTML, like Gecko) Version/2.4.0 TV Safari/538.1"),
+        QStringLiteral("7"), false });
+    // Mobile web.
+    list.append(ClientContext{
+        QStringLiteral("MWEB"), QStringLiteral("2.20240101.01.00"),
+        QString(), QString(), QString(), QString(), QString(), QString(), QString(),
+        QStringLiteral("Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 "
+                       "(KHTML, like Gecko) Chrome/131 Mobile Safari/537.36"),
+        QString(), false });
+    // Embedded web player.
+    list.append(ClientContext{
+        QStringLiteral("WEB_EMBEDDED_PLAYER"), QStringLiteral("1.20240101.01.00"),
+        QString(), QString(), QString(), QString(), QString(), QString(), QString(),
+        QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                       "(KHTML, like Gecko) Chrome/131 Safari/537.36"),
+        QStringLiteral("56"), true });
+    // Android (embed screen) — fallback; often SABR-only now.
+    list.append(ClientContext{
+        QStringLiteral("ANDROID"), QStringLiteral("20.10.38"),
+        QStringLiteral("AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w"),
+        QStringLiteral("30"), QString(), QString(), QString(), QString(),
+        QStringLiteral("EMBED"),
+        QStringLiteral("com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"),
+        QStringLiteral("3"), false });
+    // iOS fallback.
+    list.append(ClientContext{
+        QStringLiteral("IOS"), QStringLiteral("20.10.4"),
+        QStringLiteral("AIzaSyB-63vPrdThhKuerbB2N_l70fzfj_9tL1Q"),
+        QString(), QString(), QStringLiteral("iPhone14,3"), QString(), QString(), QString(),
+        QStringLiteral("com.google.ios.youtube/20.10.4 (iPhone14,3; U; CPU iOS 17_4 like Mac OS X;) gzip"),
+        QString(), false });
+    return list;
 }
 
 QString YouTubeEngine::extractVideoId(const QString &url)
@@ -93,17 +116,67 @@ void YouTubeEngine::resolve(const QString &url)
         return;
     }
     m_pendingVideoId = videoId;
-    m_pending = 0;
-    m_total = 0;
     m_haveResult = false;
     m_best = Candidate();
     m_lastError.clear();
+    m_signatureTimestamp = 0;
+    m_visitorData.clear();
 
+    // The watch page supplies the signature timestamp and visitor id that
+    // TV/visionOS clients expect; failure here still lets the old path run.
+    fetchWatchPage(videoId);
+}
+
+void YouTubeEngine::fetchWatchPage(const QString &videoId)
+{
+    const QUrl pageUrl(QStringLiteral("https://www.youtube.com/watch?v=") + videoId);
+    QNetworkRequest request(pageUrl);
+    request.setHeader(QNetworkRequest::UserAgentHeader,
+                      QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                     "AppleWebKit/537.36 (KHTML, like Gecko) "
+                                     "Chrome/131.0 Safari/537.36"));
+    request.setRawHeader("Accept-Language", "en-US,en;q=0.9");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::NoLessSafeRedirectPolicy);
+    request.setTransferTimeout(20000);
+
+    QNetworkReply *reply = m_nam->get(request);
+    connect(reply, &QNetworkReply::finished, this, &YouTubeEngine::onWatchPageFinished);
+    reply->setProperty("videoId", videoId);
+}
+
+void YouTubeEngine::onWatchPageFinished()
+{
+    auto *reply = qobject_cast<QNetworkReply *>(sender());
+    if (!reply)
+        return;
+    const QString videoId = reply->property("videoId").toString();
+    const QByteArray data = reply->readAll();
+    reply->deleteLater();
+
+    if (videoId != m_pendingVideoId)
+        return;
+
+    const QString html = QString::fromUtf8(data);
+    static const QRegularExpression stsRe(QStringLiteral("\"signatureTimestamp\"\\s*:\\s*(\\d+)"));
+    static const QRegularExpression visitorRe(QStringLiteral("\"visitorData\"\\s*:\\s*\"([^\"]+)\""));
+    const auto sts = stsRe.match(html);
+    if (sts.hasMatch())
+        m_signatureTimestamp = sts.captured(1).toLongLong();
+    const auto visitor = visitorRe.match(html);
+    if (visitor.hasMatch())
+        m_visitorData = visitor.captured(1);
+
+    startClientQueries(videoId);
+}
+
+void YouTubeEngine::startClientQueries(const QString &videoId)
+{
     const QList<ClientContext> contexts = defaultContexts();
+    m_pending = 0;
     for (int i = 0; i < contexts.size(); ++i) {
         fetchPlayer(videoId, contexts.at(i), i);
         ++m_pending;
-        ++m_total;
     }
 }
 
@@ -113,25 +186,47 @@ void YouTubeEngine::fetchPlayer(const QString &videoId, const ClientContext &ctx
     client.insert(QStringLiteral("clientName"), ctx.name);
     client.insert(QStringLiteral("clientVersion"), ctx.version);
     client.insert(QStringLiteral("hl"), QStringLiteral("en"));
+    client.insert(QStringLiteral("gl"), QStringLiteral("US"));
     if (!ctx.androidSdk.isEmpty())
         client.insert(QStringLiteral("androidSdkVersion"), ctx.androidSdk);
+    if (!ctx.deviceMake.isEmpty())
+        client.insert(QStringLiteral("deviceMake"), ctx.deviceMake);
     if (!ctx.deviceModel.isEmpty())
         client.insert(QStringLiteral("deviceModel"), ctx.deviceModel);
+    if (!ctx.osName.isEmpty())
+        client.insert(QStringLiteral("osName"), ctx.osName);
+    if (!ctx.osVersion.isEmpty())
+        client.insert(QStringLiteral("osVersion"), ctx.osVersion);
     if (!ctx.clientScreen.isEmpty())
         client.insert(QStringLiteral("clientScreen"), ctx.clientScreen);
 
     QJsonObject context;
     context.insert(QStringLiteral("client"), client);
+    if (ctx.embedded)
+        context.insert(QStringLiteral("thirdParty"),
+                       QJsonObject{ { QStringLiteral("embedUrl"),
+                                      QStringLiteral("https://www.youtube.com") } });
 
     QJsonObject body;
     body.insert(QStringLiteral("context"), context);
     body.insert(QStringLiteral("videoId"), videoId);
     body.insert(QStringLiteral("contentCheckOk"), true);
     body.insert(QStringLiteral("racyCheckOk"), true);
+    if (m_signatureTimestamp > 0) {
+        QJsonObject contentPlayback;
+        contentPlayback.insert(QStringLiteral("html5Preference"),
+                               QStringLiteral("HTML5_PREF_WANTS"));
+        contentPlayback.insert(QStringLiteral("signatureTimestamp"), m_signatureTimestamp);
+        body.insert(QStringLiteral("playbackContext"),
+                    QJsonObject{ { QStringLiteral("contentPlaybackContext"), contentPlayback } });
+    }
 
     const QByteArray payload = QJsonDocument(body).toJson(QJsonDocument::Compact);
-    const QUrl endpoint(QStringLiteral("https://www.youtube.com/youtubei/v1/player?key=")
-                        + ctx.apiKey + QStringLiteral("&prettyPrint=false"));
+    QString endpoint = QStringLiteral("https://www.youtube.com/youtubei/v1/player");
+    const QString key = ctx.apiKey.isEmpty()
+                            ? QStringLiteral("AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8")
+                            : ctx.apiKey;
+    endpoint += QStringLiteral("?key=") + key + QStringLiteral("&prettyPrint=false");
 
     QNetworkRequest request(endpoint);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
@@ -142,6 +237,11 @@ void YouTubeEngine::fetchPlayer(const QString &videoId, const ClientContext &ctx
     request.setRawHeader("User-Agent", ua.toUtf8());
     if (!ctx.clientNameHeader.isEmpty())
         request.setRawHeader("X-YouTube-Client-Name", ctx.clientNameHeader.toUtf8());
+    request.setRawHeader("X-YouTube-Client-Version", ctx.version.toUtf8());
+    request.setRawHeader("Origin", "https://www.youtube.com");
+    request.setRawHeader("Referer", "https://www.youtube.com/");
+    if (!m_visitorData.isEmpty())
+        request.setRawHeader("X-Goog-Visitor-Id", m_visitorData.toUtf8());
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setTransferTimeout(30000);
@@ -172,22 +272,24 @@ void YouTubeEngine::handlePlayerResponse(const QString &videoId, int index,
     Q_UNUSED(index)
 
     if (videoId != m_pendingVideoId || m_pending <= 0)
-        return; // stale response
+        return;
 
-    if (!networkError.isEmpty()) {
-        m_lastError = networkError;
+    auto fail = [&]() {
         --m_pending;
         if (m_pending == 0)
             finishResolution(videoId);
+    };
+
+    if (!networkError.isEmpty()) {
+        m_lastError = networkError;
+        fail();
         return;
     }
 
     const QJsonDocument doc = QJsonDocument::fromJson(data);
     if (doc.isNull() || !doc.isObject()) {
         m_lastError = tr("Invalid player response");
-        --m_pending;
-        if (m_pending == 0)
-            finishResolution(videoId);
+        fail();
         return;
     }
 
@@ -198,18 +300,14 @@ void YouTubeEngine::handlePlayerResponse(const QString &videoId, int index,
         m_lastError = status.value(QStringLiteral("reason")).toString();
         if (m_lastError.isEmpty())
             m_lastError = tr("Playability: %1").arg(statusText);
-        --m_pending;
-        if (m_pending == 0)
-            finishResolution(videoId);
+        fail();
         return;
     }
 
     const Candidate candidate = bestCandidateForPlayer(player);
     if (candidate.pixels <= 0 || (candidate.videoUrl.isEmpty() && candidate.audioUrl.isEmpty())) {
         m_lastError = tr("No complete stream");
-        --m_pending;
-        if (m_pending == 0)
-            finishResolution(videoId);
+        fail();
         return;
     }
 
@@ -218,10 +316,7 @@ void YouTubeEngine::handlePlayerResponse(const QString &videoId, int index,
         m_best = candidate;
         m_haveResult = true;
     }
-
-    --m_pending;
-    if (m_pending == 0)
-        finishResolution(videoId);
+    fail();
 }
 
 YouTubeEngine::Candidate YouTubeEngine::bestCandidateForPlayer(const QJsonObject &player) const
@@ -242,7 +337,6 @@ YouTubeEngine::Candidate YouTubeEngine::bestCandidateForPlayer(const QJsonObject
     const QJsonArray formats = streaming.value(QStringLiteral("formats")).toArray();
     const QJsonArray adaptive = streaming.value(QStringLiteral("adaptiveFormats")).toArray();
 
-    // --- Progressive (muxed) candidates -------------------------------------
     QJsonObject muxedBest;
     int muxedPixels = -1;
     for (const QJsonValue &v : formats) {
@@ -251,13 +345,9 @@ YouTubeEngine::Candidate YouTubeEngine::bestCandidateForPlayer(const QJsonObject
             continue;
         const int w = f.value(QStringLiteral("width")).toInt();
         const int h = f.value(QStringLiteral("height")).toInt();
-        if (w * h > muxedPixels) {
-            muxedPixels = w * h;
-            muxedBest = f;
-        }
+        if (w * h > muxedPixels) { muxedPixels = w * h; muxedBest = f; }
     }
 
-    // --- Adaptive video + audio ---------------------------------------------
     QJsonObject videoBest, audioBest;
     int videoPixels = -1;
     int audioBitrate = -1;
@@ -269,46 +359,34 @@ YouTubeEngine::Candidate YouTubeEngine::bestCandidateForPlayer(const QJsonObject
         if (mime.contains(QStringLiteral("video"))) {
             const int w = f.value(QStringLiteral("width")).toInt();
             const int h = f.value(QStringLiteral("height")).toInt();
-            if (w * h > videoPixels) {
-                videoPixels = w * h;
-                videoBest = f;
-            }
+            if (w * h > videoPixels) { videoPixels = w * h; videoBest = f; }
         } else if (mime.contains(QStringLiteral("audio"))) {
             const int br = f.value(QStringLiteral("bitrate")).toInt();
-            if (br > audioBitrate) {
-                audioBitrate = br;
-                audioBest = f;
-            }
+            if (br > audioBitrate) { audioBitrate = br; audioBest = f; }
         }
     }
 
-    const QString pickMime = [&]() -> QString {
-        if (videoPixels >= muxedPixels && !videoBest.isEmpty() && !audioBest.isEmpty())
-            return videoBest.value(QStringLiteral("mimeType")).toString();
-        if (!muxedBest.isEmpty())
-            return muxedBest.value(QStringLiteral("mimeType")).toString();
-        return videoBest.value(QStringLiteral("mimeType")).toString();
-    }();
+    const bool preferAdaptive = videoPixels > muxedPixels && !videoBest.isEmpty() && !audioBest.isEmpty();
+    out.muxed = !preferAdaptive && !muxedBest.isEmpty();
+    if (!out.muxed && videoBest.isEmpty() && !muxedBest.isEmpty())
+        out.muxed = true;
 
-    out.muxed = (muxedPixels >= videoPixels || videoBest.isEmpty() || audioBest.isEmpty())
-                && !muxedBest.isEmpty();
-    out.mime = pickMime;
     if (out.muxed) {
         out.pixels = muxedPixels;
         out.videoUrl = muxedBest.value(QStringLiteral("url")).toString();
+        out.mime = muxedBest.value(QStringLiteral("mimeType")).toString();
         out.qualityLabel = muxedBest.value(QStringLiteral("qualityLabel")).toString();
     } else {
         out.pixels = videoPixels;
         out.videoUrl = videoBest.value(QStringLiteral("url")).toString();
         out.audioUrl = audioBest.value(QStringLiteral("url")).toString();
+        out.mime = videoBest.value(QStringLiteral("mimeType")).toString();
         out.qualityLabel = videoBest.value(QStringLiteral("qualityLabel")).toString();
     }
 
     const QString mime = out.mime.toLower();
     out.container = mime.contains(QStringLiteral("webm")) ? QStringLiteral("webm")
                                                            : QStringLiteral("mp4");
-    if (out.container.isEmpty())
-        out.container = QStringLiteral("mp4");
     return out;
 }
 
@@ -341,9 +419,4 @@ QString YouTubeEngine::defaultCaptionUrl(const QJsonObject &player)
             return t.value(QStringLiteral("baseUrl")).toString();
     }
     return QString();
-}
-
-QString YouTubeEngine::commonString(const QJsonObject &player, const char *key)
-{
-    return player.value(QString::fromLatin1(key)).toString();
 }

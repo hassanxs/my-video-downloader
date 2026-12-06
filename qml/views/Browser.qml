@@ -109,7 +109,7 @@ Item {
         Connections {
             target: root
             function onCurrentUrlChanged() {
-                if (currentUrl.length > 0 && QUrl(view.url) !== QUrl(currentUrl))
+                if (currentUrl.length > 0 && view.url.toString() !== currentUrl)
                     view.url = currentUrl
             }
         }

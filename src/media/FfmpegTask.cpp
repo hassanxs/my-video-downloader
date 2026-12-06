@@ -36,12 +36,13 @@ void applyHeaders(QNetworkRequest &request, const QString &rawHeaders)
 } // namespace
 
 FfmpegTask::FfmpegTask(DownloadItem *item, const QStringList &inputUrls, bool dash,
-                       QNetworkAccessManager *nam, QObject *parent)
+                       QNetworkAccessManager *nam, bool preferLocal, QObject *parent)
     : QObject(parent)
     , m_item(item)
     , m_inputs(inputUrls)
     , m_dash(dash)
     , m_nam(nam)
+    , m_preferLocal(preferLocal)
 {
 }
 
@@ -90,7 +91,12 @@ void FfmpegTask::start()
     QDir().mkpath(QFileInfo(outputPath()).absolutePath());
     m_item->setState(DownloadItem::Downloading);
     if (qEnvironmentVariableIsSet("MVD_DEBUG_FFMPEG"))
-        fprintf(stderr, "FFMPEG start: nam=%p inputs=%d\n", (void*)m_nam, m_inputs.size());
+        fprintf(stderr, "FFMPEG start: nam=%p inputs=%d preferLocal=%d\n",
+                (void*)m_nam, m_inputs.size(), m_preferLocal ? 1 : 0);
+    if (m_preferLocal && m_inputs.size() > 1) {
+        if (beginStaging())
+            return;
+    }
     runFfmpeg(m_inputs);
 }
 
@@ -111,8 +117,12 @@ void FfmpegTask::runFfmpeg(const QStringList &inputs)
     args << QStringLiteral("-hide_banner")
          << QStringLiteral("-loglevel") << QStringLiteral("error")
          << QStringLiteral("-nostats")
+         << QStringLiteral("-rw_timeout") << QStringLiteral("20000000")
          << QStringLiteral("-progress") << QStringLiteral("pipe:1");
-    if (!m_item->headers().isEmpty())
+    const bool remoteInputs = !inputs.isEmpty()
+        && (inputs.first().startsWith(QLatin1String("http://"))
+            || inputs.first().startsWith(QLatin1String("https://")));
+    if (!m_item->headers().isEmpty() && remoteInputs)
         args << QStringLiteral("-headers") << m_item->headers();
     for (const QString &input : inputs)
         args << QStringLiteral("-i") << input;
@@ -153,6 +163,37 @@ void FfmpegTask::onReadyReadStandardOutput()
             m_item->setProgressPercent(double(ms) / double(durationMs) * 100.0);
         emit progress(this);
     }
+}
+
+bool FfmpegTask::beginStaging()
+{
+    if (!m_nam || m_inputs.size() <= 1)
+        return false;
+    const bool anyRemote = std::any_of(m_inputs.cbegin(), m_inputs.cend(),
+                                       [](const QString &u) {
+        return u.startsWith(QLatin1String("http://"))
+               || u.startsWith(QLatin1String("https://"));
+    });
+    if (!anyRemote)
+        return false;
+
+    QStringList local;
+    for (int i = 0; i < m_inputs.size(); ++i) {
+        const QString staged = stageInput(m_inputs.at(i), i);
+        if (staged.isEmpty())
+            break;
+        local.append(staged);
+    }
+    if (local.size() != m_inputs.size()) {
+        cleanupStaged();
+        return false;
+    }
+    m_stagedFiles = local;
+    m_retriedLocal = true;
+    if (QFileInfo::exists(outputPath()))
+        QFile::remove(outputPath());
+    runFfmpeg(local);
+    return true;
 }
 
 QString FfmpegTask::stageInput(const QString &url, int index)
@@ -335,31 +376,8 @@ void FfmpegTask::onFinished(int code, QProcess::ExitStatus status)
     // First failure: if inputs were remote, stage them locally and retry once.
     // This works around servers (e.g. googlevideo) that bind a stream token to
     // the issuing IPv4 address while ffmpeg's resolver prefers IPv6.
-    if (!m_retriedLocal && m_nam && m_inputs.size() > 1) {
-        const bool anyRemote = std::any_of(m_inputs.cbegin(), m_inputs.cend(),
-                                           [](const QString &u) {
-            return u.startsWith(QLatin1String("http://"))
-                   || u.startsWith(QLatin1String("https://"));
-        });
-        if (anyRemote) {
-            QStringList local;
-            bool allOk = true;
-            for (int i = 0; i < m_inputs.size(); ++i) {
-                const QString staged = stageInput(m_inputs.at(i), i);
-                if (staged.isEmpty()) { allOk = false; break; }
-                local.append(staged);
-            }
-            if (allOk) {
-                m_stagedFiles = local;
-                m_retriedLocal = true;
-                if (QFileInfo::exists(outputPath()))
-                    QFile::remove(outputPath());
-                runFfmpeg(local);
-                return;
-            }
-            cleanupStaged();
-        }
-    }
+    if (!m_retriedLocal && beginStaging())
+        return;
 
     cleanupStaged();
 
