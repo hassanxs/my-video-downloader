@@ -75,6 +75,8 @@ set(MVD_SOURCES
     src/services/PageMediaParser.cpp
     src/services/RaiParser.h
     src/services/RaiParser.cpp
+    src/services/TwitterParser.h
+    src/services/TwitterParser.cpp
     src/media/FfmpegTask.h
     src/media/FfmpegTask.cpp
     src/media/MediaPipeline.h

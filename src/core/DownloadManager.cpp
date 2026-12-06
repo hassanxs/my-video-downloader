@@ -17,6 +17,7 @@
 #include "services/BitchuteParser.h"
 #include "services/PageMediaParser.h"
 #include "services/RaiParser.h"
+#include "services/TwitterParser.h"
 #include "media/FfmpegTask.h"
 #include "media/MediaPipeline.h"
 
@@ -92,6 +93,7 @@ void DownloadManager::setupParsers()
         { QStringLiteral("naver"), { QStringLiteral("tv.naver.com"), QStringLiteral("naver.com") },
           QString() }, m_nam, m_parsers));
     m_parsers->addParser(new RaiParser(m_nam, m_parsers));
+    m_parsers->addParser(new TwitterParser(m_nam, m_parsers));
     m_parsers->addParser(new PageMediaParser(
         { QStringLiteral("likee"), { QStringLiteral("likee.video"), QStringLiteral("likee.com") },
           QString() }, m_nam, m_parsers));
