@@ -1,6 +1,7 @@
 # Build
 build*/
 out/
+docs/_site/
 cmake-build-*/
 AppDir/
 .flatpak/
