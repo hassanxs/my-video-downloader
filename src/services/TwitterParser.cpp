@@ -107,7 +107,19 @@ void TwitterParser::emitFromVariants(const QString &title, const QString &author
     if (best.isEmpty())
         return;
 
-    emit resolved(serviceId(), m_source, title, author, thumb, best,
+    // Prefer the post text (first line); fall back to author, then a generic label.
+    QString niceTitle = title.split(QLatin1Char('\n')).first().trimmed();
+    // Drop bare links so the title isn't just a t.co URL.
+    niceTitle.remove(QRegularExpression(QStringLiteral("https?://\\S+")));
+    niceTitle = niceTitle.trimmed();
+    if (niceTitle.isEmpty())
+        niceTitle = author;
+    if (niceTitle.isEmpty())
+        niceTitle = tr("X Video");
+    if (niceTitle.size() > 80)
+        niceTitle = niceTitle.left(77) + QLatin1String("...");
+
+    emit resolved(serviceId(), m_source, niceTitle, author, thumb, best,
                   QStringLiteral("video/mp4"), QString(), QStringLiteral("mp4"));
 }
 
