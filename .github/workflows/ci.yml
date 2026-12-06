@@ -17,9 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64, generator: Visual Studio 17 2022, genargs: -A x64 }
-          - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "" }
-          - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: linux_gcc_64,      generator: Ninja, genargs: "" }
+          - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64, generator: Ninja, genargs: "", cmakeopts: "" }
+          - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=/usr/lib/libSystem.B.dylib" }
+          - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: linux_gcc_64,      generator: Ninja, genargs: "", cmakeopts: "" }
 
     steps:
       - uses: actions/checkout@v4
@@ -48,8 +48,14 @@ jobs:
         shell: bash
         run: find "${QT_ROOT_DIR}/lib/cmake" -name '*.cmake' -exec sed -i '' 's/-framework AGL//g' {} + || true
 
+      - name: Set up MSVC environment (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: Configure
-        run: cmake -S . -B build -G "${{ matrix.generator }}" ${{ matrix.genargs }} -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -G "${{ matrix.generator }}" ${{ matrix.genargs }} ${{ matrix.cmakeopts }} -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         run: cmake --build build --config Release
