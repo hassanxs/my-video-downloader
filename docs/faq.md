@@ -6,10 +6,6 @@ description: Frequently asked questions about the clean-room video downloader.
 
 <h1>FAQ</h1>
 
-<h3>Is this affiliated with 4K Video Downloader+?</h3>
-<p>No. My Video Downloader is an independent, MIT-licensed clean-room project.
-No proprietary source code or assets are used.</p>
-
 <h3>Does it include a licence / activation system?</h3>
 <p>No. There is no licence activation, feature unlocking or cloud account. Every
 feature in this build works without signing in or paying.</p>
