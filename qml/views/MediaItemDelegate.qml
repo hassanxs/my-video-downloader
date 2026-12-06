@@ -16,6 +16,10 @@ Item {
                                : model.state === 5 ? Theme.textSecondary
                                : Theme.primary
 
+    Accessible.role: Accessible.Button
+    Accessible.name: (model.title && model.title.length > 0 ? model.title : model.fileName)
+                     + ", " + model.stateString
+
     TapHandler {
         onTapped: (button) => {
             ListView.view.currentIndex = index

@@ -8,6 +8,12 @@ Button {
     rightPadding: 12
     font.pixelSize: Theme.h2
     property bool selected: false
+    hoverEnabled: true
+    Accessible.name: root.text
+    Accessible.role: Accessible.Button
+
+    ToolTip.visible: root.hovered
+    ToolTip.text: root.text
 
     contentItem: Text {
         text: root.text

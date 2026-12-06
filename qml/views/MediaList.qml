@@ -11,6 +11,9 @@ Item {
 
         // ---- Main list ------------------------------------------------------
         ColumnLayout {
+            opacity: StackLayout.isCurrentItem ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration; easing.type: Easing.InOutQuad } }
             spacing: 0
 
             MediaListHeader {
@@ -31,6 +34,16 @@ Item {
                     property string detailsId: ""
 
                     delegate: MediaItemDelegate {}
+
+                    add: Transition {
+                        NumberAnimation { properties: "y"; from: -12; duration: Theme.motionDuration; easing.type: Easing.InOutQuad }
+                    }
+                    move: Transition {
+                        NumberAnimation { properties: "x,y"; duration: Theme.motionDuration; easing.type: Easing.InOutQuad }
+                    }
+                    remove: Transition {
+                        NumberAnimation { property: "opacity"; to: 0; duration: 120; easing.type: Easing.InOutQuad }
+                    }
 
                     ScrollBar.vertical: ScrollBar {}
 
@@ -95,6 +108,10 @@ Item {
 
         // ---- Details screen (reference S05) ----------------------------------
         Item {
+            opacity: StackLayout.isCurrentItem ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration; easing.type: Easing.InOutQuad } }
+
             MediaDetails {
                 anchors.fill: parent
                 selectedId: list.detailsId

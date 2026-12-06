@@ -5,6 +5,7 @@ Switch {
     id: root
     implicitHeight: 24
     spacing: 8
+    Accessible.name: root.text.length > 0 ? root.text : qsTr("Toggle")
 
     indicator: Rectangle {
         implicitWidth: 40

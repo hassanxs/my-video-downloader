@@ -67,6 +67,10 @@ set(MVD_SOURCES
     src/services/RumbleParser.cpp
     src/services/AdultSiteParser.h
     src/services/AdultSiteParser.cpp
+    src/services/TwitchParser.h
+    src/services/TwitchParser.cpp
+    src/services/BitchuteParser.h
+    src/services/BitchuteParser.cpp
     src/media/FfmpegTask.h
     src/media/FfmpegTask.cpp
     src/media/MediaPipeline.h

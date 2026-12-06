@@ -8,6 +8,13 @@ Button {
     rightPadding: 16
     font.pixelSize: Theme.h2
     font.weight: Font.Medium
+    hoverEnabled: true
+    Accessible.name: root.text
+    Accessible.role: Accessible.Button
+
+    ToolTip.visible: root.hovered && root.text.length > 0
+    ToolTip.text: root.text
+    ToolTip.delay: 400
 
     contentItem: Text {
         text: root.text
@@ -23,5 +30,6 @@ Button {
              : root.pressed ? Theme.primaryDark
              : root.hovered ? Theme.primary
              : Theme.primary
+        Behavior on color { ColorAnimation { duration: Theme.motionDuration; easing.type: Easing.InOutQuad } }
     }
 }

@@ -7,6 +7,8 @@ MenuItem {
     leftPadding: 12
     rightPadding: 12
     font.pixelSize: Theme.h2
+    Accessible.name: root.text
+    Accessible.role: Accessible.MenuItem
 
     contentItem: Text {
         text: root.text
