@@ -19,7 +19,7 @@ jobs:
         include:
           - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64, generator: Ninja }
           - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja }
-          - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: gcc_64,            generator: Ninja }
+          - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: linux_gcc_64,      generator: Ninja }
 
     steps:
       - uses: actions/checkout@v4
@@ -35,11 +35,11 @@ jobs:
 
       - uses: jurplel/install-qt-action@v4
         with:
-          version: 6.8.0
+          version: 6.8.3
           host: ${{ matrix.qt-host }}
           target: ${{ matrix.qt-target }}
           arch: ${{ matrix.arch }}
-          modules: qtwebengine qtsql
+          modules: qtwebengine
           cache: true
 
       - name: Configure
