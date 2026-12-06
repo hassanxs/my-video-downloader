@@ -123,6 +123,11 @@ int main(int argc, char *argv[])
                     qPrintable(item->title()), qPrintable(item->quality()),
                     qPrintable(item->format()), qPrintable(item->fileName()));
         });
+        QObject::connect(&manager, &DownloadManager::toast, &manager,
+                         [](const QString &title, const QString &message, const QString &type) {
+            fprintf(stderr, "AUTOTEST toast[%s]: %s | %s\n",
+                    qPrintable(type), qPrintable(title), qPrintable(message));
+        });
         QTimer::singleShot(400, &manager, [&, autoUrl]() { manager.pasteUrl(autoUrl); });
     }
     if (!subscribeUrl.isEmpty()) {

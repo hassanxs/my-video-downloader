@@ -25,13 +25,6 @@ bool AdultSiteParser::canHandle(const QUrl &url) const
 
 void AdultSiteParser::resolve(const QUrl &url)
 {
-    // Only /video... paths carry media.
-    if (url.path().contains(QLatin1String("/video")) == false
-        && !url.path().contains(QLatin1String("/videos/"))) {
-        emit failed(serviceId(), url, tr("Not a %1 video link").arg(serviceId()));
-        return;
-    }
-
     m_source = url;
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,

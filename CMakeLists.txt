@@ -73,6 +73,8 @@ set(MVD_SOURCES
     src/services/BitchuteParser.cpp
     src/services/PageMediaParser.h
     src/services/PageMediaParser.cpp
+    src/services/RaiParser.h
+    src/services/RaiParser.cpp
     src/media/FfmpegTask.h
     src/media/FfmpegTask.cpp
     src/media/MediaPipeline.h

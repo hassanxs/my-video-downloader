@@ -16,6 +16,7 @@
 #include "services/TwitchParser.h"
 #include "services/BitchuteParser.h"
 #include "services/PageMediaParser.h"
+#include "services/RaiParser.h"
 #include "media/FfmpegTask.h"
 #include "media/MediaPipeline.h"
 
@@ -90,9 +91,7 @@ void DownloadManager::setupParsers()
     m_parsers->addParser(new PageMediaParser(
         { QStringLiteral("naver"), { QStringLiteral("tv.naver.com"), QStringLiteral("naver.com") },
           QString() }, m_nam, m_parsers));
-    m_parsers->addParser(new PageMediaParser(
-        { QStringLiteral("rai"), { QStringLiteral("raiplay.it"), QStringLiteral("rai.it") },
-          QString() }, m_nam, m_parsers));
+    m_parsers->addParser(new RaiParser(m_nam, m_parsers));
     m_parsers->addParser(new PageMediaParser(
         { QStringLiteral("likee"), { QStringLiteral("likee.video"), QStringLiteral("likee.com") },
           QString() }, m_nam, m_parsers));
@@ -408,7 +407,7 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
                                        const QString &title, const QString &author,
                                        const QString &thumbnail, const QString &directUrl,
                                        const QString &mimeType, const QString &quality,
-                                       const QString &container)
+                                       const QString &container, const QString &headers)
 {
     DownloadItem::StreamType streamType = DownloadItem::Progressive;
     const QString mime = mimeType.toLower();
@@ -422,11 +421,11 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
     if (base.isEmpty()) base = QStringLiteral("media");
 
     const QString format = container.isEmpty() ? QStringLiteral("mp4") : container;
-    QString headers;
-    if (serviceId == QLatin1String("soundcloud"))
-        headers = QStringLiteral("Origin: https://soundcloud.com\r\nReferer: https://soundcloud.com/\r\n");
-    DownloadItem *item = enqueue(directUrl, sanitizeFileName(base), format, quality, streamType, 0, headers,
-            thumbnail, author, serviceId);
+    QString effectiveHeaders = headers;
+    if (effectiveHeaders.isEmpty() && serviceId == QLatin1String("soundcloud"))
+        effectiveHeaders = QStringLiteral("Origin: https://soundcloud.com\r\nReferer: https://soundcloud.com/\r\n");
+    DownloadItem *item = enqueue(directUrl, sanitizeFileName(base), format, quality, streamType, 0,
+                                 effectiveHeaders, thumbnail, author, serviceId);
     if (!item)
         return;
     emit toast(tr("Added"), title.isEmpty() ? base : title, QStringLiteral("info"));

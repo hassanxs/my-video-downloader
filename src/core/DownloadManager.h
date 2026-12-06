@@ -82,7 +82,8 @@ private slots:
                            const QString &captionUrl = QString());
     void onParserResolved(const QString &serviceId, const QUrl &source, const QString &title,
                           const QString &author, const QString &thumbnail, const QString &directUrl,
-                          const QString &mimeType, const QString &quality, const QString &container);
+                          const QString &mimeType, const QString &quality, const QString &container,
+                          const QString &headers = QString());
     void onParserFailed(const QString &serviceId, const QUrl &source, const QString &error);
     void onFfmpegFinished(FfmpegTask *task);
     void onFfmpegFailed(FfmpegTask *task, const QString &error);
