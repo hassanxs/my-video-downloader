@@ -31,7 +31,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential ninja-build cmake pkg-config \
             libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev \
-            libdbus-1-dev libfontconfig1-dev libfreetype6-dev
+            libdbus-1-dev libfontconfig1-dev libfreetype6-dev \
+            libvulkan-dev vulkan-tools
 
       - uses: jurplel/install-qt-action@v4
         with:
@@ -40,6 +41,7 @@ jobs:
           target: ${{ matrix.qt-target }}
           arch: ${{ matrix.arch }}
           modules: qtwebengine
+          archives: qtbase qtdeclarative qtwebchannel
           cache: true
 
       - name: Configure

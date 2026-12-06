@@ -31,7 +31,7 @@ jobs:
             build-essential ninja-build cmake pkg-config \
             libgl1-mesa-dev libegl1-mesa-dev libxkbcommon-dev \
             libdbus-1-dev libfontconfig1-dev libfreetype6-dev \
-            debhelper fakeroot rpm wget
+            libvulkan-dev vulkan-tools debhelper fakeroot rpm wget
 
       - name: Install WiX (Windows)
         if: runner.os == 'Windows'
@@ -44,6 +44,7 @@ jobs:
           target: ${{ matrix.qt-target }}
           arch: ${{ matrix.arch }}
           modules: qtwebengine
+          archives: qtbase qtdeclarative qtwebchannel
 
       - name: Configure
         shell: bash
