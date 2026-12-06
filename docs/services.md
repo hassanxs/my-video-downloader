@@ -57,3 +57,11 @@ description: Status of each supported service/parser in My Video Downloader.
   treating the link as a generic file. Parser work continues after the M6–M10
   milestones.
 </div>
+
+<h2>Optional yt-dlp fallback</h2>
+<p>
+  Preferences → Advanced can enable a pinned <strong>yt-dlp</strong> resolver
+  that handles sites our built-in parsers miss or that block this network.
+  Built-in MIT parsers always run first; yt-dlp is used when a dedicated parser
+  fails or no built-in parser claims the URL.
+</p>

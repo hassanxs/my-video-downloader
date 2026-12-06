@@ -199,8 +199,37 @@ Dialog {
                             }
                         }
 
-                        Label { text: qsTr("Storage"); font.pixelSize: Theme.h3; color: Theme.textSecondary }
+                        Label { text: qsTr("yt-dlp fallback"); font.pixelSize: Theme.h3; color: Theme.textSecondary }
+                        AppSwitch {
+                            Layout.fillWidth: true
+                            text: qsTr("Use yt-dlp when built-in parsers fail or are unavailable")
+                            checked: settings.ytdlpEnabled
+                            onToggled: settings.ytdlpEnabled = checked
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: ytdlpProvisioner.available
+                                  ? qsTr("Available: %1").arg(ytdlpProvisioner.statusText)
+                                  : qsTr("Not installed — downloaded on demand (pinned %1)").arg(ytdlpProvisioner.version)
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.h5
+                            elide: Text.ElideMiddle
+                        }
+                        AppProgressBar {
+                            Layout.fillWidth: true
+                            visible: ytdlpProvisioner.busy
+                            value: ytdlpProvisioner.progress
+                        }
                         RowLayout {
+                            Layout.fillWidth: true
+                            SecondaryButton {
+                                text: ytdlpProvisioner.busy ? qsTr("Cancel") : qsTr("Download yt-dlp…")
+                                onClicked: ytdlpProvisioner.busy ? ytdlpProvisioner.cancel()
+                                                               : ytdlpProvisioner.downloadAndInstall()
+                            }
+                        }
+
+                        Label { text: qsTr("Storage"); font.pixelSize: Theme.h3; color: Theme.textSecondary }                        RowLayout {
                             Layout.fillWidth: true
                             SecondaryButton {
                                 text: qsTr("Open download folder")

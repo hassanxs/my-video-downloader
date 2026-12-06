@@ -20,6 +20,6 @@ signals:
     void resolved(const QString &serviceId, const QUrl &source, const QString &title,
                   const QString &author, const QString &thumbnail, const QString &directUrl,
                   const QString &mimeType, const QString &quality, const QString &container,
-                  const QString &headers = QString());
+                  const QString &headers = QString(), const QString &audioUrl = QString());
     void failed(const QString &serviceId, const QUrl &source, const QString &error);
 };

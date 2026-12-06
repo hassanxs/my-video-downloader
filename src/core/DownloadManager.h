@@ -16,6 +16,8 @@ class YouTubeEngine;
 class ParserRegistry;
 class FfmpegTask;
 class MediaPipeline;
+class YtdlpProvisioner;
+class YtdlpParser;
 class QNetworkAccessManager;
 
 class DownloadManager : public QObject
@@ -24,7 +26,9 @@ class DownloadManager : public QObject
     Q_PROPERTY(int count READ count NOTIFY itemsChanged)
     Q_PROPERTY(int activeCount READ activeCount NOTIFY itemsChanged)
 public:
-    explicit DownloadManager(Settings *settings, Database *database, QObject *parent = nullptr);
+    explicit DownloadManager(Settings *settings, Database *database,
+                             YtdlpProvisioner *ytdlp = nullptr,
+                             QObject *parent = nullptr);
     ~DownloadManager() override;
 
     int count() const { return m_items.size(); }
@@ -35,6 +39,7 @@ public:
 
     Q_INVOKABLE void pasteUrl(const QString &url);
     Q_INVOKABLE bool supportsUrl(const QString &url) const;
+    Q_INVOKABLE void resolveWithYtdlp(const QString &url);
     Q_INVOKABLE void pause(const QString &id);
     Q_INVOKABLE void resume(const QString &id);
     Q_INVOKABLE void cancel(const QString &id);
@@ -83,7 +88,7 @@ private slots:
     void onParserResolved(const QString &serviceId, const QUrl &source, const QString &title,
                           const QString &author, const QString &thumbnail, const QString &directUrl,
                           const QString &mimeType, const QString &quality, const QString &container,
-                          const QString &headers = QString());
+                          const QString &headers = QString(), const QString &audioUrl = QString());
     void onParserFailed(const QString &serviceId, const QUrl &source, const QString &error);
     void onFfmpegFinished(FfmpegTask *task);
     void onFfmpegFailed(FfmpegTask *task, const QString &error);
@@ -112,6 +117,8 @@ private:
     QNetworkAccessManager *m_nam = nullptr;
     YouTubeEngine *m_youtube = nullptr;
     ParserRegistry *m_parsers = nullptr;
+    YtdlpProvisioner *m_ytdlp = nullptr;
+    YtdlpParser *m_ytdlpParser = nullptr;
     MediaPipeline *m_pipeline = nullptr;
     QString m_pipelineItemId;
     QString m_pipelineOutputPath;

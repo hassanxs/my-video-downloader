@@ -18,6 +18,8 @@
 #include "services/PageMediaParser.h"
 #include "services/RaiParser.h"
 #include "services/TwitterParser.h"
+#include "services/YtdlpParser.h"
+#include "core/YtdlpProvisioner.h"
 #include "media/FfmpegTask.h"
 #include "media/MediaPipeline.h"
 
@@ -33,7 +35,8 @@
 #include <QSettings>
 #include <QDate>
 
-DownloadManager::DownloadManager(Settings *settings, Database *database, QObject *parent)
+DownloadManager::DownloadManager(Settings *settings, Database *database,
+                                 YtdlpProvisioner *ytdlp, QObject *parent)
     : QObject(parent)
     , m_settings(settings)
     , m_database(database)
@@ -60,6 +63,11 @@ DownloadManager::DownloadManager(Settings *settings, Database *database, QObject
 
     m_parsers = new ParserRegistry(this);
     setupParsers();
+
+    m_ytdlp = ytdlp ? ytdlp : new YtdlpProvisioner(m_settings, this);
+    m_ytdlpParser = new YtdlpParser(m_settings, m_ytdlp, m_nam, this);
+    m_parsers->addParser(m_ytdlpParser);
+
     connect(m_parsers, &ParserRegistry::resolved, this, &DownloadManager::onParserResolved);
     connect(m_parsers, &ParserRegistry::failed, this, &DownloadManager::onParserFailed);
 
@@ -287,6 +295,15 @@ bool DownloadManager::supportsUrl(const QString &url) const
     return m_parsers->findHandler(u) != nullptr;
 }
 
+void DownloadManager::resolveWithYtdlp(const QString &url)
+{
+    const QUrl u(url.trimmed());
+    if (u.isValid() && m_ytdlpParser && m_ytdlpParser->canHandle(u))
+        m_ytdlpParser->resolve(u);
+    else
+        emit toast(tr("yt-dlp"), tr("Not available or disabled"), QStringLiteral("error"));
+}
+
 DownloadItem *DownloadManager::enqueue(const QString &url, const QString &title,
                                        const QString &format, const QString &quality,
                                        DownloadItem::StreamType streamType,
@@ -409,7 +426,8 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
                                        const QString &title, const QString &author,
                                        const QString &thumbnail, const QString &directUrl,
                                        const QString &mimeType, const QString &quality,
-                                       const QString &container, const QString &headers)
+                                       const QString &container, const QString &headers,
+                                       const QString &audioUrl)
 {
     DownloadItem::StreamType streamType = DownloadItem::Progressive;
     const QString mime = mimeType.toLower();
@@ -422,6 +440,9 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
     if (base.isEmpty()) base = source.fileName();
     if (base.isEmpty()) base = QStringLiteral("media");
 
+    if (!mime.contains(QLatin1String("mpegurl")) && !audioUrl.isEmpty())
+        streamType = DownloadItem::Adaptive;
+
     const QString format = container.isEmpty() ? QStringLiteral("mp4") : container;
     QString effectiveHeaders = headers;
     if (effectiveHeaders.isEmpty() && serviceId == QLatin1String("soundcloud"))
@@ -430,12 +451,20 @@ void DownloadManager::onParserResolved(const QString &serviceId, const QUrl &sou
                                  effectiveHeaders, thumbnail, author, serviceId);
     if (!item)
         return;
+    if (!audioUrl.isEmpty())
+        item->setSecondaryUrl(audioUrl);
     emit toast(tr("Added"), title.isEmpty() ? base : title, QStringLiteral("info"));
     scheduleNext();
 }
 
 void DownloadManager::onParserFailed(const QString &serviceId, const QUrl &source, const QString &error)
 {
+    if (serviceId != QLatin1String("yt-dlp") && m_settings->ytdlpEnabled()
+        && m_ytdlpParser && m_ytdlpParser->canHandle(source)) {
+        emit toast(tr("Fallback"), tr("Retrying with yt-dlp…"), QStringLiteral("info"));
+        m_ytdlpParser->resolve(source);
+        return;
+    }
     Q_UNUSED(serviceId); Q_UNUSED(source);
     emit toast(tr("Service"), error, QStringLiteral("error"));
 }

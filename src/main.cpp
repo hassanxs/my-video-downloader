@@ -23,6 +23,7 @@
 #include "core/FolderBrowser.h"
 #include "core/SubscriptionManager.h"
 #include "core/FfmpegProvisioner.h"
+#include "core/YtdlpProvisioner.h"
 #include "AppActions.h"
 
 static void messageHandler(QtMsgType, const QMessageLogContext &, const QString &msg)
@@ -53,9 +54,11 @@ int main(int argc, char *argv[])
     QDir().mkpath(dataDir);
     database.open(dataDir + QStringLiteral("/library.db"));
 
-    DownloadManager manager(&settings, &database);
-    SubscriptionManager subscriptionManager(&settings, &database, &manager);
     FfmpegProvisioner ffmpegProvisioner(&settings);
+    YtdlpProvisioner ytdlpProvisioner(&settings);
+
+    DownloadManager manager(&settings, &database, &ytdlpProvisioner);
+    SubscriptionManager subscriptionManager(&settings, &database, &manager);
     DownloadListModel model(&manager);
     MediaProxyModel mediaProxy;
     mediaProxy.setSourceModel(&model);
@@ -73,6 +76,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("mediaProxy"), &mediaProxy);
     engine.rootContext()->setContextProperty(QStringLiteral("subscriptionManager"), &subscriptionManager);
     engine.rootContext()->setContextProperty(QStringLiteral("ffmpegProvisioner"), &ffmpegProvisioner);
+    engine.rootContext()->setContextProperty(QStringLiteral("ytdlpProvisioner"), &ytdlpProvisioner);
     engine.rootContext()->setContextProperty(QStringLiteral("clipboard"),
                                              QGuiApplication::clipboard());
     engine.rootContext()->setContextProperty(QStringLiteral("appActions"), &appActions);
@@ -93,6 +97,7 @@ int main(int argc, char *argv[])
 
     // --- Headless autopilot (used by local tests; not needed in production) --
     QString autoUrl;
+    QString ytdlpUrl;
     QString subscribeUrl;
     int quitAfterSeconds = 0;
     bool provisionFfmpeg = false;
@@ -102,6 +107,8 @@ int main(int argc, char *argv[])
             autoUrl = QString::fromLocal8Bit(argv[++i]);
         else if (arg == QLatin1String("--subscribe") && i + 1 < argc)
             subscribeUrl = QString::fromLocal8Bit(argv[++i]);
+        else if (arg == QLatin1String("--ytdlp") && i + 1 < argc)
+            ytdlpUrl = QString::fromLocal8Bit(argv[++i]);
         else if (arg == QLatin1String("--quit-after") && i + 1 < argc)
             quitAfterSeconds = QString::fromLocal8Bit(argv[++i]).toInt();
         else if (arg == QLatin1String("--provision-ffmpeg"))
@@ -116,7 +123,7 @@ int main(int argc, char *argv[])
         QTimer::singleShot(500, &ffmpegProvisioner,
                            &FfmpegProvisioner::downloadAndInstall);
     }
-    if (!autoUrl.isEmpty()) {
+    if (!autoUrl.isEmpty() || !ytdlpUrl.isEmpty()) {
         QObject::connect(&manager, &DownloadManager::itemAdded, &manager,
                          [](DownloadItem *item) {
             fprintf(stderr, "AUTOTEST added: %s | quality=%s | format=%s | file=%s\n",
@@ -130,6 +137,8 @@ int main(int argc, char *argv[])
         });
         QTimer::singleShot(400, &manager, [&, autoUrl]() { manager.pasteUrl(autoUrl); });
     }
+    if (!ytdlpUrl.isEmpty())
+        QTimer::singleShot(500, &manager, [&, ytdlpUrl]() { manager.resolveWithYtdlp(ytdlpUrl); });
     if (!subscribeUrl.isEmpty()) {
         QTimer::singleShot(600, &subscriptionManager, [&, subscribeUrl]() {
             subscriptionManager.add(subscribeUrl);

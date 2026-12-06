@@ -46,6 +46,8 @@ set(MVD_SOURCES
     src/core/SubscriptionManager.cpp
     src/core/FfmpegProvisioner.h
     src/core/FfmpegProvisioner.cpp
+    src/core/YtdlpProvisioner.h
+    src/core/YtdlpProvisioner.cpp
     src/youtube/YouTubeEngine.cpp
     src/youtube/YouTubeEngine.h
     src/services/ParserRegistry.cpp
@@ -77,6 +79,8 @@ set(MVD_SOURCES
     src/services/RaiParser.cpp
     src/services/TwitterParser.h
     src/services/TwitterParser.cpp
+    src/services/YtdlpParser.h
+    src/services/YtdlpParser.cpp
     src/media/FfmpegTask.h
     src/media/FfmpegTask.cpp
     src/media/MediaPipeline.h

@@ -39,6 +39,8 @@ Settings::Settings(QObject *parent)
     m_dailyLimitEnabled = s.value(QStringLiteral("dailyLimitEnabled"), false).toBool();
     m_dailyLimitMB = s.value(QStringLiteral("dailyLimitMB"), 1024).toInt();
     m_maxItemsPerDay = s.value(QStringLiteral("maxItemsPerDay"), 0).toInt();
+    m_ytdlpPath = s.value(QStringLiteral("ytdlpPath")).toString();
+    m_ytdlpEnabled = s.value(QStringLiteral("ytdlpEnabled"), true).toBool();
     applyLanguage(m_language);
 }
 
@@ -225,4 +227,21 @@ void Settings::setMaxItemsPerDay(int v)
     m_maxItemsPerDay = v;
     QSettings().setValue(QStringLiteral("maxItemsPerDay"), v);
     emit maxItemsPerDayChanged();
+}
+
+void Settings::setYtdlpPath(const QString &v)
+{
+    const QString normalized = normalizePath(v);
+    if (m_ytdlpPath == normalized) return;
+    m_ytdlpPath = normalized;
+    QSettings().setValue(QStringLiteral("ytdlpPath"), normalized);
+    emit ytdlpPathChanged();
+}
+
+void Settings::setYtdlpEnabled(bool v)
+{
+    if (m_ytdlpEnabled == v) return;
+    m_ytdlpEnabled = v;
+    QSettings().setValue(QStringLiteral("ytdlpEnabled"), v);
+    emit ytdlpEnabledChanged();
 }

@@ -29,6 +29,8 @@ class Settings : public QObject
     Q_PROPERTY(bool dailyLimitEnabled READ dailyLimitEnabled WRITE setDailyLimitEnabled NOTIFY dailyLimitEnabledChanged)
     Q_PROPERTY(int dailyLimitMB READ dailyLimitMB WRITE setDailyLimitMB NOTIFY dailyLimitMBChanged)
     Q_PROPERTY(int maxItemsPerDay READ maxItemsPerDay WRITE setMaxItemsPerDay NOTIFY maxItemsPerDayChanged)
+    Q_PROPERTY(QString ytdlpPath READ ytdlpPath WRITE setYtdlpPath NOTIFY ytdlpPathChanged)
+    Q_PROPERTY(bool ytdlpEnabled READ ytdlpEnabled WRITE setYtdlpEnabled NOTIFY ytdlpEnabledChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr);
@@ -53,6 +55,8 @@ public:
     bool dailyLimitEnabled() const { return m_dailyLimitEnabled; }
     int dailyLimitMB() const { return m_dailyLimitMB; }
     int maxItemsPerDay() const { return m_maxItemsPerDay; }
+    QString ytdlpPath() const { return m_ytdlpPath; }
+    bool ytdlpEnabled() const { return m_ytdlpEnabled; }
 
     void setDownloadFolder(const QString &v);
     void setSmartMode(bool v);
@@ -73,6 +77,8 @@ public:
     void setDailyLimitEnabled(bool v);
     void setDailyLimitMB(int v);
     void setMaxItemsPerDay(int v);
+    void setYtdlpPath(const QString &v);
+    void setYtdlpEnabled(bool v);
 
     Q_INVOKABLE void resetDownloadFolder();
     void applyLanguage(const QString &lang);
@@ -97,6 +103,8 @@ signals:
     void dailyLimitEnabledChanged();
     void dailyLimitMBChanged();
     void maxItemsPerDayChanged();
+    void ytdlpPathChanged();
+    void ytdlpEnabledChanged();
 
 private:
     QString m_downloadFolder;
@@ -119,4 +127,6 @@ private:
     bool m_dailyLimitEnabled = false;
     int m_dailyLimitMB = 1024;
     int m_maxItemsPerDay = 0;
+    QString m_ytdlpPath;
+    bool m_ytdlpEnabled = true;
 };
