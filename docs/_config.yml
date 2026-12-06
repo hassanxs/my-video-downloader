@@ -1,4 +1,5 @@
 title: My Video Downloader
+baseurl: "/my-video-downloader"
 description: >-
   An independent, clean-room, MIT-licensed video downloader for Windows,
   macOS and Linux.
