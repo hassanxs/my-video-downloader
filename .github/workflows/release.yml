@@ -43,8 +43,7 @@ jobs:
           host: ${{ matrix.qt-host }}
           target: ${{ matrix.qt-target }}
           arch: ${{ matrix.arch }}
-          modules: qtwebengine
-          archives: qtbase qtdeclarative qtwebchannel
+          modules: qtwebengine qtwebchannel
 
       - name: Configure
         shell: bash
