@@ -5,7 +5,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     color: Theme.surface
-    width: 300
+    implicitWidth: 300
     visible: item && item.id.length > 0
 
     property string selectedId: ""

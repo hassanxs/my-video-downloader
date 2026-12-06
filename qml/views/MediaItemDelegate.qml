@@ -22,7 +22,7 @@ Item {
             if (button === Qt.RightButton)
                 menu.popup()
         }
-        onDoubleTapped: downloadManager.openFile(model.itemId)
+        onDoubleTapped: ListView.view.openDetails(model.itemId)
     }
 
     HoverHandler { id: hover }

@@ -21,18 +21,41 @@ Dialog {
     }
 
     contentItem: Item {
-        implicitHeight: 120
+        implicitHeight: 150
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.margins: 24
             spacing: 12
-            Label { text: qsTr("Output format"); color: Theme.textSecondary; font.pixelSize: Theme.h3 }
+
+            Label {
+                Layout.fillWidth: true
+                text: downloadManager.itemById(root.itemId)
+                      ? downloadManager.itemById(root.itemId).fileName : ""
+                color: Theme.textSecondary
+                font.pixelSize: Theme.h3
+                elide: Text.ElideMiddle
+            }
+            Label { text: qsTr("Output format"); color: Theme.text; font.pixelSize: Theme.h2; font.weight: Font.Medium }
+
             ComboBox {
                 id: format
                 Layout.fillWidth: true
-                model: ["mp4", "webm", "mkv", "m4a"]
+                model: ["mp4", "mkv", "webm", "m4a"]
+                Component.onCompleted: currentIndex = 0
             }
-            Label { text: qsTr("Remux copies streams (fast); M4A extracts audio."); color: Theme.textSecondary; font.pixelSize: Theme.h5 }
+            Label {
+                Layout.fillWidth: true
+                text: {
+                    switch (format.currentText) {
+                    case "webm": return qsTr("WebM transcode (VP8 + Vorbis).")
+                    case "m4a": return qsTr("M4A extracts the audio track.")
+                    default: return qsTr("MP4/MKV remux copies streams (fast).")
+                    }
+                }
+                color: Theme.textSecondary
+                font.pixelSize: Theme.h3
+                wrapMode: Text.Wrap
+            }
         }
     }
 
