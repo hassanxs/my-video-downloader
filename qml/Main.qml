@@ -106,21 +106,6 @@ ApplicationWindow {
                 anchors.rightMargin: Theme.spaceM
                 spacing: Theme.spaceS
 
-                Rectangle {
-                    Layout.alignment: Qt.AlignVCenter
-                    width: 32
-                    height: 32
-                    radius: Theme.radiusPanelItem
-                    color: Theme.primary
-                    Text {
-                        anchors.centerIn: parent
-                        text: "↓"
-                        color: Theme.primaryText
-                        font.pixelSize: 18
-                        font.weight: Font.Medium
-                    }
-                }
-
                 PrimaryButton {
                     text: qsTr("Paste Link")
                     onClicked: pasteDialog.open()

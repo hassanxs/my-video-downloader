@@ -12,27 +12,27 @@ QtObject {
                                  || (mode !== "light"
                                      && Qt.styleHints.colorScheme === Qt.ColorScheme.Dark)
 
-    // --- Brand palette -------------------------------------------------------
-    readonly property color primary: dark ? "#6C6CF0" : "#5B5BD6"
-    readonly property color primaryDark: "#4545B0"
+    // --- Brand palette (matches the captured reference design tokens) ------
+    readonly property color primary: dark ? "#5FB21F" : "#5CB400"
+    readonly property color primaryDark: "#369300"
     readonly property color primaryText: "#FFFFFF"
-    readonly property color accent: "#F59E0B"
+    readonly property color accent: "#FFCB00"
 
     // Surfaces follow the recovered design tokens (light/dark).
     readonly property color background: dark ? "#292929" : "#FFFFFF"
-    readonly property color surface: dark ? "#262626" : "#FBF9FB"
-    readonly property color surfaceAlt: dark ? "#2E2E2E" : "#F6F6F6"
+    readonly property color surface: dark ? "#262626" : "#F2F2F2"
+    readonly property color surfaceAlt: dark ? "#333333" : "#F6F6F6"
     readonly property color popupBackground: dark ? "#383838" : "#FFFFFF"
     readonly property color controlPanel: dark ? "#3C3C3C" : "#EAEAEA"
     readonly property color notification: dark ? "#333333" : "#FFFFFF"
 
-    readonly property color text: dark ? "#F2F3F7" : "#111318"
+    readonly property color text: dark ? "#FFFFFF" : "#000000"
     readonly property color textSecondary: "#8C8C8C"
     readonly property color textDisabled: "#B1B1B1"
     readonly property color statusText: "#7F7F7F"
 
     readonly property color border: "#E9E9E9"
-    readonly property color delimiter: dark ? "#30343A" : "#DCDDE0"
+    readonly property color delimiter: dark ? "#4D4D4D" : "#D1D1D1"
 
     readonly property color error: "#FC461E"
     readonly property color danger: "#FF2B00"
@@ -40,9 +40,10 @@ QtObject {
     readonly property color warning: "#FFCB00"
     readonly property color attention: dark ? "#D55B00" : "#FC7B1E"
     readonly property color link: primary
+    readonly property color linkHover: "#125688"
 
-    readonly property color hovered: dark ? "#333333" : "#F7F7F7"
-    readonly property color listHovered: dark ? "#333333" : "#E9E9E9"
+    readonly property color hovered: "#F7F7F7"
+    readonly property color listHovered: "#E9E9E9"
     readonly property color selectedItem: dark ? "#383C40" : "#FDF8E6"
     readonly property color selectedDelimiter: "#F8E6AB"
     readonly property color placeholder: dark ? "#575757" : "#E4E4E4"

@@ -17,7 +17,7 @@ Button {
     }
 
     background: Rectangle {
-        radius: 4
+        radius: 20
         color: !root.enabled ? Theme.placeholder
              : root.pressed ? Theme.surfaceAlt
              : root.hovered ? Theme.surfaceAlt
