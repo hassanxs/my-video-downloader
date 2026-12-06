@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64, generator: Ninja, genargs: "", cmakeopts: "" }
-          - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=/usr/lib/libSystem.B.dylib" }
+          - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=${MVD_AGL_LIB}" }
           - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: linux_gcc_64,      generator: Ninja, genargs: "", cmakeopts: "" }
 
     steps:
@@ -43,16 +43,22 @@ jobs:
           modules: qtwebengine qtwebchannel qtpositioning
           cache: true
 
-      - name: Patch stale AGL framework reference (macOS 15+)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: find "${QT_ROOT_DIR}/lib/cmake" -name '*.cmake' -exec sed -i '' 's/-framework AGL//g' {} + || true
-
       - name: Set up MSVC environment (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+
+      - name: Build AGL placeholder (macOS 15+)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          d="${RUNNER_TEMP}/mvd-agl"
+          mkdir -p "$d"
+          printf 'static int x;\nint mvd_agl_placeholder(void){return x;}\n' > "$d/p.c"
+          cc -c "$d/p.c" -o "$d/p.o"
+          ar rcs "$d/libAGL.a" "$d/p.o"
+          echo "MVD_AGL_LIB=$d/libAGL.a" >> "$GITHUB_ENV"
 
       - name: Configure
         run: cmake -S . -B build -G "${{ matrix.generator }}" ${{ matrix.genargs }} ${{ matrix.cmakeopts }} -DCMAKE_BUILD_TYPE=Release
