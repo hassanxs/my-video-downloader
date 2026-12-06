@@ -397,6 +397,13 @@ void FfmpegTask::onFinished(int code, QProcess::ExitStatus status)
         return;
     }
 
+    // Record the produced file size for usage stats/details.
+    const qint64 outSize = QFileInfo(outputPath()).size();
+    if (outSize > 0) {
+        m_item->setBytesTotal(outSize);
+        m_item->setBytesReceived(outSize);
+    }
+
     m_item->setState(DownloadItem::Finished);
     emit finished(this);
 }

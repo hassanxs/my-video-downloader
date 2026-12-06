@@ -209,7 +209,15 @@ void DownloadTask::finishSuccessfully()
         emit failed(this, m_item->errorMessage());
         return;
     }
-    m_item->setBytesReceived(m_item->bytesTotal());
+    // Ensure usage stats/detail reflect the real file even when the server did
+    // not send Content-Length (otherwise bytesReceived stays 0 for finished items).
+    const qint64 finalSize = QFileInfo(finalName).size();
+    if (finalSize > 0 && (m_item->bytesTotal() <= 0 || m_item->bytesReceived() < finalSize)) {
+        m_item->setBytesTotal(finalSize);
+        m_item->setBytesReceived(finalSize);
+    } else {
+        m_item->setBytesReceived(m_item->bytesTotal());
+    }
     m_item->setSpeed(0);
     m_item->setState(DownloadItem::Finished);
     emit finished(this);
