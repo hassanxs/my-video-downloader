@@ -16,10 +16,13 @@ public:
 
 private slots:
     void onOEmbedFinished();
-    void onPlayFinished();
+    void onPageFinished();
+    void onResolverFinished();
 
 private:
     static QString extractVideoId(const QUrl &url);
+    void fetchPage();
+    void fetchResolver();
 
     QNetworkAccessManager *m_nam = nullptr;
     QUrl m_source;

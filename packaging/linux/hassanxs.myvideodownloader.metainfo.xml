@@ -23,7 +23,7 @@
     <binary>my-video-downloader</binary>
   </provides>
   <releases>
-    <release version="0.1.0" date="2026-12-05" type="development">
+    <release version="0.2.0" date="2026-12-06" type="development">
       <description>
         <p>First development milestone set: M0–M9 implemented.</p>
       </description>

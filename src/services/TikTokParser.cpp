@@ -1,10 +1,19 @@
 #include "TikTokParser.h"
 
-#include <QNetworkRequest>
-#include <QNetworkReply>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonValue>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QUrlQuery>
+#include <QList>
+
+namespace {
+const char *kUserAgent =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+}
 
 TikTokParser::TikTokParser(QNetworkAccessManager *nam, QObject *parent)
     : ServiceParser(parent)
@@ -34,11 +43,10 @@ void TikTokParser::resolve(const QUrl &url)
         return;
     }
 
-    const QString endpoint = QStringLiteral("https://www.tiktok.com/oembed?url=")
-                             + QString::fromUtf8(QUrl::toPercentEncoding(url.toString()));
-    auto request = QNetworkRequest{QUrl(endpoint)};
-    request.setRawHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                                      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+    const QUrl endpoint(QStringLiteral("https://www.tiktok.com/oembed?url=")
+                        + QString::fromUtf8(QUrl::toPercentEncoding(url.toString())));
+    QNetworkRequest request(endpoint);
+    request.setRawHeader("User-Agent", kUserAgent);
     request.setTransferTimeout(20000);
     QNetworkReply *reply = m_nam->get(request);
     connect(reply, &QNetworkReply::finished, this, &TikTokParser::onOEmbedFinished);
@@ -47,8 +55,8 @@ void TikTokParser::resolve(const QUrl &url)
 void TikTokParser::onOEmbedFinished()
 {
     auto *reply = qobject_cast<QNetworkReply *>(sender());
-    if (!reply) return;
-
+    if (!reply)
+        return;
     if (reply->error() != QNetworkReply::NoError) {
         const QString err = reply->errorString();
         reply->deleteLater();
@@ -63,32 +71,106 @@ void TikTokParser::onOEmbedFinished()
     m_author = o.value(QStringLiteral("author_name")).toString();
     m_thumbnail = o.value(QStringLiteral("thumbnail_url")).toString();
 
-    // Best-effort: TikTok's public play endpoint.
-    const QUrl playUrl(QStringLiteral("https://api.tiktok.com/aweme/v1/play/?aweme_id=") + m_videoId);
-    auto request = QNetworkRequest{playUrl};
-    request.setRawHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                                      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
-    request.setTransferTimeout(20000);
-    QNetworkReply *play = m_nam->get(request);
-    connect(play, &QNetworkReply::finished, this, &TikTokParser::onPlayFinished);
+    fetchPage();
 }
 
-void TikTokParser::onPlayFinished()
+void TikTokParser::fetchPage()
+{
+    QNetworkRequest request(m_source);
+    request.setRawHeader("User-Agent", kUserAgent);
+    request.setRawHeader("Accept-Language", "en-US,en;q=0.9");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::NoLessSafeRedirectPolicy);
+    request.setTransferTimeout(25000);
+    QNetworkReply *reply = m_nam->get(request);
+    connect(reply, &QNetworkReply::finished, this, &TikTokParser::onPageFinished);
+}
+
+void TikTokParser::onPageFinished()
 {
     auto *reply = qobject_cast<QNetworkReply *>(sender());
-    if (!reply) return;
+    if (!reply)
+        return;
 
-    const QVariant redirect = reply->attribute(QNetworkRequest::RedirectionTargetAttribute);
-    const QString location = redirect.toUrl().toString();
-    if (!location.isEmpty() && location != m_source.toString()) {
+    if (reply->error() != QNetworkReply::NoError) {
         reply->deleteLater();
-        emit resolved(serviceId(), m_source, m_title, m_author, m_thumbnail, location,
-                      QStringLiteral("video/mp4"), QString(), QStringLiteral("mp4"));
+        fetchResolver();
         return;
     }
 
-    const QString err = reply->error() == QNetworkReply::NoError
-        ? tr("TikTok: no direct stream (signed API required)") : reply->errorString();
+    const QString html = QString::fromUtf8(reply->readAll());
     reply->deleteLater();
-    emit failed(serviceId(), m_source, err);
+
+    static const QList<QRegularExpression> patterns = {
+        QRegularExpression(QStringLiteral("\"playAddr\"\\s*:\\s*\"([^\"]+)\"")),
+        QRegularExpression(QStringLiteral("\"downloadAddr\"\\s*:\\s*\"([^\"]+)\"")),
+        QRegularExpression(QStringLiteral("\"playApi\"\\s*:\\s*\"([^\"]+)\"")),
+        QRegularExpression(QStringLiteral("\"contentUrl\"\\s*:\\s*\"([^\"]+\\.(?:mp4|m3u8)[^\"]*)\"")),
+    };
+    for (const QRegularExpression &re : patterns) {
+        const auto m = re.match(html);
+        if (m.hasMatch()) {
+            QString direct = m.captured(1);
+            direct.replace(QLatin1String("\\/"), QLatin1String("/"));
+            emit resolved(serviceId(), m_source, m_title, m_author, m_thumbnail, direct,
+                          QStringLiteral("video/mp4"), QString(), QStringLiteral("mp4"));
+            return;
+        }
+    }
+
+    fetchResolver();
+}
+
+void TikTokParser::fetchResolver()
+{
+    const QUrl endpoint(QStringLiteral("https://www.tikwm.com/api/?url=")
+                        + QString::fromUtf8(QUrl::toPercentEncoding(m_source.toString())));
+    QNetworkRequest request(endpoint);
+    request.setRawHeader("User-Agent", kUserAgent);
+    request.setTransferTimeout(25000);
+    QNetworkReply *reply = m_nam->get(request);
+    connect(reply, &QNetworkReply::finished, this, &TikTokParser::onResolverFinished);
+}
+
+void TikTokParser::onResolverFinished()
+{
+    auto *reply = qobject_cast<QNetworkReply *>(sender());
+    if (!reply)
+        return;
+
+    const QUrl source = m_source;
+    if (reply->error() != QNetworkReply::NoError) {
+        const QString err = reply->errorString();
+        reply->deleteLater();
+        emit failed(serviceId(), source, err);
+        return;
+    }
+
+    const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+    reply->deleteLater();
+    const QJsonObject root = doc.object();
+    if (root.value(QStringLiteral("code")).toInt() != 0) {
+        emit failed(serviceId(), source,
+                    root.value(QStringLiteral("msg")).toString(
+                        QStringLiteral("TikTok resolver unavailable")));
+        return;
+    }
+
+    const QJsonObject data = root.value(QStringLiteral("data")).toObject();
+    QString direct = data.value(QStringLiteral("hdplay")).toString();
+    if (direct.isEmpty())
+        direct = data.value(QStringLiteral("play")).toString();
+    if (direct.isEmpty()) {
+        emit failed(serviceId(), source, tr("TikTok: no direct stream"));
+        return;
+    }
+    if (direct.startsWith(QLatin1String("//")))
+        direct.prepend(QStringLiteral("https:"));
+
+    const QString title = data.value(QStringLiteral("title")).toString(m_title);
+    const QString author = data.value(QStringLiteral("author")).toString(m_author);
+    const QString thumb = data.value(QStringLiteral("cover")).toString(m_thumbnail);
+
+    emit resolved(serviceId(), source, title, author, thumb, direct,
+                  QStringLiteral("video/mp4"), QString(), QStringLiteral("mp4"));
 }

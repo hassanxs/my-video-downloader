@@ -25,7 +25,7 @@ Dialog {
             }
             Label {
                 Layout.alignment: Qt.AlignHCenter
-                text: qsTr("Version 0.1.0")
+                text: qsTr("Version %1").arg(Qt.application.version)
                 color: Theme.textSecondary
                 font.pixelSize: Theme.h3
             }

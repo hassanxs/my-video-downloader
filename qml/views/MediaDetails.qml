@@ -24,7 +24,8 @@ Rectangle {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 168
+                Layout.preferredHeight: Math.round(parent.width * 9 / 16)
+                radius: 2
                 color: Theme.placeholder
                 Image {
                     anchors.fill: parent

@@ -41,7 +41,7 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName(QStringLiteral("My Video Downloader"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("My Video Downloader"));
     QGuiApplication::setOrganizationName(QStringLiteral("hassanxs"));
-    QGuiApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QGuiApplication::setApplicationVersion(QStringLiteral("0.2.0"));
 
     QGuiApplication app(argc, argv);
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/qt/qml/MyVideoDownloader/resources/icons/app-icon.svg")));

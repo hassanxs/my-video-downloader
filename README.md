@@ -1,10 +1,7 @@
 # My Video Downloader
 
-An independent, clean-room, cross-platform video downloader for Windows, macOS
+An independent, cross-platform video downloader for Windows, macOS
 and Linux. MIT-licensed.
-
-> Not affiliated with, endorsed by, or derived from 4K Video Downloader+
-> (4kdownload.com / OpenMedia).
 
 ## Status
 

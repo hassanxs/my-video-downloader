@@ -15,6 +15,7 @@
 #include "services/AdultSiteParser.h"
 #include "services/TwitchParser.h"
 #include "services/BitchuteParser.h"
+#include "services/PageMediaParser.h"
 #include "media/FfmpegTask.h"
 #include "media/MediaPipeline.h"
 
@@ -82,6 +83,26 @@ void DownloadManager::setupParsers()
     m_parsers->addParser(new TwitchParser(m_nam, m_parsers));
     m_parsers->addParser(new BitchuteParser(m_nam, m_parsers));
 
+    // Public-page resolvers (og:video / embedded JSON), proxy-aware.
+    m_parsers->addParser(new PageMediaParser(
+        { QStringLiteral("niconico"), { QStringLiteral("nicovideo.jp") },
+          QStringLiteral("/watch/") }, m_nam, m_parsers));
+    m_parsers->addParser(new PageMediaParser(
+        { QStringLiteral("naver"), { QStringLiteral("tv.naver.com"), QStringLiteral("naver.com") },
+          QString() }, m_nam, m_parsers));
+    m_parsers->addParser(new PageMediaParser(
+        { QStringLiteral("rai"), { QStringLiteral("raiplay.it"), QStringLiteral("rai.it") },
+          QString() }, m_nam, m_parsers));
+    m_parsers->addParser(new PageMediaParser(
+        { QStringLiteral("likee"), { QStringLiteral("likee.video"), QStringLiteral("likee.com") },
+          QString() }, m_nam, m_parsers));
+    m_parsers->addParser(new PageMediaParser(
+        { QStringLiteral("tumblr"), { QStringLiteral("tumblr.com") }, QString() },
+        m_nam, m_parsers));
+    m_parsers->addParser(new PageMediaParser(
+        { QStringLiteral("instagram"), { QStringLiteral("instagram.com") },
+          QString() }, m_nam, m_parsers));
+
     // Adult platforms: page-scrape resolvers (honour the app proxy setting).
     m_parsers->addParser(new AdultSiteParser(
         { QStringLiteral("xnxx"), { QStringLiteral("xnxx.com") } }, m_nam, m_parsers));
@@ -106,12 +127,6 @@ void DownloadManager::setupParsers()
 
     // Not implemented yet (recognised so the UI can report it clearly)
     const QList<QPair<QString, QStringList>> stubs = {
-        { QStringLiteral("likee"), { QStringLiteral("likee.com"), QStringLiteral("likee.video") } },
-        { QStringLiteral("niconico"), { QStringLiteral("nicovideo.jp") } },
-        { QStringLiteral("naver"), { QStringLiteral("blog.naver.com"), QStringLiteral("tv.naver.com") } },
-        { QStringLiteral("rai"), { QStringLiteral("raiplay.it"), QStringLiteral("rai.it") } },
-        { QStringLiteral("instagram"), { QStringLiteral("instagram.com") } },
-        { QStringLiteral("tumblr"), { QStringLiteral("tumblr.com") } },
         { QStringLiteral("vine"), { QStringLiteral("vine.co") } },
         { QStringLiteral("megavideo"), { QStringLiteral("megavideo.com") } },
     };

@@ -5,8 +5,8 @@ Thanks for helping build My Video Downloader.
 ## Ground rules
 
 * This is a **clean-room** project: do not paste or link proprietary source,
-  assets, solver scripts, models or configuration from 4kdownload.com /
-  OpenMedia. Re-implement from documented behaviour.
+  assets, solver scripts, models or configuration from any third-party
+  product. Re-implement from documented behaviour.
 * Keep the code cross-platform (Windows/macOS/Linux).
 * MIT-licensed contributions only; third-party code must have a compatible
   licence and be listed in `THIRD_PARTY_NOTICES`.
