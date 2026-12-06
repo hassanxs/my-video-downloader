@@ -18,27 +18,33 @@ QtObject {
     readonly property color primaryText: "#FFFFFF"
     readonly property color accent: "#F59E0B"
 
-    readonly property color background: dark ? "#0F1115" : "#FFFFFF"
-    readonly property color surface: dark ? "#171A21" : "#F7F7FB"
-    readonly property color surfaceAlt: dark ? "#1F232B" : "#EFEFF4"
-    readonly property color popupBackground: dark ? "#1F232B" : "#FFFFFF"
+    // Surfaces follow the recovered design tokens (light/dark).
+    readonly property color background: dark ? "#292929" : "#FFFFFF"
+    readonly property color surface: dark ? "#262626" : "#FBF9FB"
+    readonly property color surfaceAlt: dark ? "#2E2E2E" : "#F6F6F6"
+    readonly property color popupBackground: dark ? "#383838" : "#FFFFFF"
+    readonly property color controlPanel: dark ? "#3C3C3C" : "#EAEAEA"
+    readonly property color notification: dark ? "#333333" : "#FFFFFF"
 
     readonly property color text: dark ? "#F2F3F7" : "#111318"
     readonly property color textSecondary: "#8C8C8C"
     readonly property color textDisabled: "#B1B1B1"
+    readonly property color statusText: "#7F7F7F"
 
     readonly property color border: "#E9E9E9"
-    readonly property color delimiter: dark ? "#2A2E37" : "#E9E9E9"
+    readonly property color delimiter: dark ? "#30343A" : "#DCDDE0"
 
-    readonly property color error: "#DC2626"
-    readonly property color danger: "#DC2626"
-    readonly property color success: "#16A34A"
-    readonly property color warning: "#F59E0B"
+    readonly property color error: "#FC461E"
+    readonly property color danger: "#FF2B00"
+    readonly property color success: "#4BC70C"
+    readonly property color warning: "#FFCB00"
+    readonly property color attention: dark ? "#D55B00" : "#FC7B1E"
     readonly property color link: primary
 
-    readonly property color hovered: dark ? "#23272F" : "#F7F7F7"
-    readonly property color listHovered: dark ? "#23272F" : "#E9E9E9"
-    readonly property color selectedItem: dark ? "#2B2F3A" : "#EEF0FE"
+    readonly property color hovered: dark ? "#333333" : "#F7F7F7"
+    readonly property color listHovered: dark ? "#333333" : "#E9E9E9"
+    readonly property color selectedItem: dark ? "#383C40" : "#FDF8E6"
+    readonly property color selectedDelimiter: "#F8E6AB"
     readonly property color placeholder: dark ? "#575757" : "#E4E4E4"
     readonly property color overlay: "#A6000000" // 65% black
 

@@ -5,7 +5,7 @@ import QtQuick.Layouts
 Item {
     id: root
     width: Theme.notificationWidth
-    implicitHeight: column.height
+    implicitHeight: column.implicitHeight
     visible: list.count > 0
 
     property alias model: list
@@ -13,7 +13,12 @@ Item {
     ListModel { id: list }
 
     function push(type, title, message) {
-        list.append({ type: type || "info", title: title || "", message: message || "" })
+        list.append({
+            type: type || "info",
+            title: title || "",
+            message: message || "",
+            time: Qt.formatDateTime(new Date(), "HH:mm")
+        })
         if (list.count > 5)
             list.remove(0)
     }
@@ -21,6 +26,7 @@ Item {
     function typeColor(t) {
         if (t === "error") return Theme.error
         if (t === "done") return Theme.success
+        if (t === "warning") return Theme.warning
         return Theme.primary
     }
 
@@ -39,46 +45,69 @@ Item {
 
         Repeater {
             model: list
-            delegate: Rectangle {
+            delegate: Item {
                 width: root.width
-                height: 76
-                radius: 6
-                color: Theme.popupBackground
-                border.width: 1
-                border.color: Theme.border
+                height: notificationItem.implicitHeight
 
-                RowLayout {
+                Rectangle {
+                    id: notificationItem
                     anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 10
+                    radius: Theme.radiusPanel
+                    color: Theme.notification
+                    border.width: 1
+                    border.color: Theme.delimiter
 
-                    Rectangle {
-                        Layout.preferredWidth: 5
-                        Layout.preferredHeight: parent.height
-                        radius: 3
-                        color: root.typeColor(model.type)
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            Layout.fillWidth: true
-                            text: model.title
-                            color: Theme.text
-                            font.pixelSize: Theme.h3
-                            elide: Text.ElideRight
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.preferredWidth: 4
+                            Layout.fillHeight: true
+                            radius: 2
+                            color: root.typeColor(model.type)
                         }
-                        Label {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            text: model.message
-                            color: Theme.textSecondary
-                            font.pixelSize: Theme.h5
-                            elide: Text.ElideRight
-                            wrapMode: Text.Wrap
+                            spacing: 2
+                            Label {
+                                Layout.fillWidth: true
+                                text: model.title
+                                color: Theme.text
+                                font.pixelSize: Theme.h2
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: model.message
+                                color: Theme.textSecondary
+                                font.pixelSize: Theme.h3
+                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: model.time
+                                color: Theme.statusText
+                                font.pixelSize: Theme.h5
+                            }
+                        }
+                        ToolButton {
+                            text: "✕"
+                            onClicked: list.remove(index)
                         }
                     }
-                    ToolButton {
-                        text: "✕"
-                        onClicked: list.remove(index)
+                }
+
+                Timer {
+                    interval: 8000
+                    running: true
+                    repeat: false
+                    onTriggered: {
+                        if (index >= 0 && index < list.count)
+                            list.remove(index)
                     }
                 }
             }

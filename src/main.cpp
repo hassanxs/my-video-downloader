@@ -11,6 +11,7 @@
 #include <QStandardPaths>
 #include <QDir>
 #include <QTimer>
+#include <QClipboard>
 #include <cstdio>
 
 #include "core/Settings.h"
@@ -72,6 +73,8 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("mediaProxy"), &mediaProxy);
     engine.rootContext()->setContextProperty(QStringLiteral("subscriptionManager"), &subscriptionManager);
     engine.rootContext()->setContextProperty(QStringLiteral("ffmpegProvisioner"), &ffmpegProvisioner);
+    engine.rootContext()->setContextProperty(QStringLiteral("clipboard"),
+                                             QGuiApplication::clipboard());
     engine.rootContext()->setContextProperty(QStringLiteral("appActions"), &appActions);
 
     qmlRegisterType<FolderBrowser>("MyVideoDownloader", 1, 0, "FolderBrowser");

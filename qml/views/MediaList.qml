@@ -39,6 +39,8 @@ Item {
 
                             ScrollBar.vertical: ScrollBar {}
 
+                            Keys.onDeletePressed: if (list.currentId.length > 0) downloadManager.remove(list.currentId)
+
                             onCurrentIndexChanged: {
                                 currentId = currentIndex >= 0 && currentIndex < count
                                         ? model.idAt(currentIndex)
@@ -47,7 +49,7 @@ Item {
 
                             EmptyState {
                                 anchors.centerIn: parent
-                                visible: mediaProxy.count === 0
+                                visible: mediaProxy.count() === 0
                                 title: downloadModel.count === 0
                                        ? qsTr("No items to see yet")
                                        : qsTr("No matching items")
@@ -67,6 +69,38 @@ Item {
             }
 
             SubscriptionsView {}
+        }
+
+        // Footer status bar (34 px)
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 34
+            color: Theme.surface
+            Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: Theme.delimiter }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 16
+
+                Label {
+                    text: qsTr("%1 items").arg(mediaProxy.count())
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.h3
+                }
+                Label {
+                    text: qsTr("%1 downloading").arg(downloadManager.activeCount)
+                    color: downloadManager.activeCount > 0 ? Theme.primary : Theme.statusText
+                    font.pixelSize: Theme.h3
+                }
+                Item { Layout.fillWidth: true }
+                Label {
+                    text: settings.smartMode ? qsTr("Smart Mode on") : qsTr("Smart Mode off")
+                    color: settings.smartMode ? Theme.primary : Theme.statusText
+                    font.pixelSize: Theme.h3
+                }
+            }
         }
     }
 }

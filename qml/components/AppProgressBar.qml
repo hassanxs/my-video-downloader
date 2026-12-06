@@ -3,14 +3,16 @@ import QtQuick.Controls
 
 ProgressBar {
     id: root
-    implicitHeight: 6
+    implicitHeight: 4
+    property color barColor: Theme.primary
+
     background: Rectangle {
-        radius: 3
+        radius: 2
         color: Theme.placeholder
     }
     contentItem: Rectangle {
         width: root.visualPosition * parent.width
-        radius: 3
-        color: Theme.primary
+        radius: 2
+        color: root.barColor
     }
 }

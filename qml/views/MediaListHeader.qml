@@ -31,11 +31,10 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
 
         Label {
-            Layout.preferredWidth: 80
-            text: qsTr("%1 item(s)").arg(mediaProxy.count)
+            text: qsTr("%1 items · %2 downloading")
+                .arg(mediaProxy.count()).arg(downloadManager.activeCount)
             color: Theme.textSecondary
-            font.pixelSize: Theme.h2
-            horizontalAlignment: Text.AlignRight
+            font.pixelSize: Theme.h3
         }
 
         IconButton {
@@ -59,6 +58,7 @@ ColumnLayout {
         AppSearchBox {
             id: filterField
             Layout.fillWidth: true
+            placeholderText: qsTr("Search by title, author, service or link")
             text: mediaProxy.filterText
             onTextChanged: mediaProxy.filterText = text
         }
@@ -73,29 +73,9 @@ ColumnLayout {
 
     AppMenu {
         id: sortMenu
-        AppMenuItem {
-            text: qsTr("Date (newest first)")
-            onTriggered: mediaProxy.sortMode = 0
-        }
-        AppMenuItem {
-            text: qsTr("Date (oldest first)")
-            onTriggered: mediaProxy.sortMode = 1
-        }
-        AppMenuItem {
-            text: qsTr("Name (A–Z)")
-            onTriggered: mediaProxy.sortMode = 2
-        }
-        AppMenuItem {
-            text: qsTr("Name (Z–A)")
-            onTriggered: mediaProxy.sortMode = 3
-        }
-        AppMenuItem {
-            text: qsTr("Largest first")
-            onTriggered: mediaProxy.sortMode = 4
-        }
-        AppMenuItem {
-            text: qsTr("State")
-            onTriggered: mediaProxy.sortMode = 5
-        }
+        AppMenuItem { text: qsTr("Date Added"); onTriggered: mediaProxy.sortMode = 0 }
+        AppMenuItem { text: qsTr("Name"); onTriggered: mediaProxy.sortMode = 2 }
+        AppMenuItem { text: qsTr("Largest first"); onTriggered: mediaProxy.sortMode = 4 }
+        AppMenuItem { text: qsTr("State"); onTriggered: mediaProxy.sortMode = 5 }
     }
 }

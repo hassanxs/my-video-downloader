@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 Item {
     id: root
-    width: 360
+    width: 400
     implicitHeight: column.implicitHeight
 
     property string title: ""
@@ -20,21 +20,32 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             width: 96
             height: 96
-            radius: 8
-            color: Theme.placeholder
+            radius: Theme.radiusPanel
+            color: Theme.surfaceAlt
+            border.width: 1
+            border.color: Theme.delimiter
+            Text {
+                anchors.centerIn: parent
+                text: "↓"
+                color: Theme.primary
+                font.pixelSize: 40
+                font.weight: Font.Medium
+            }
         }
         Label {
-            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: true
             text: root.title
-            color: Theme.textSecondary
-            font.pixelSize: Theme.h2
+            color: Theme.text
+            font.pixelSize: Theme.h1
+            font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
         }
         Label {
             Layout.fillWidth: true
             visible: root.subtitle.length > 0
             text: root.subtitle
-            color: Theme.textDisabled
+            color: Theme.textSecondary
             font.pixelSize: Theme.h3
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap

@@ -60,6 +60,19 @@ Item {
             }
         }
 
+        // Load progress strip
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 2
+            color: Theme.delimiter
+            Rectangle {
+                width: parent.width * view.loadingProgress / 100
+                height: parent.height
+                color: Theme.primary
+                visible: view.loadingProgress > 0 && view.loadingProgress < 100
+            }
+        }
+
         StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -67,11 +80,24 @@ Item {
 
             // Home grid
             Item {
-                GridLayout {
+                ColumnLayout {
                     anchors.centerIn: parent
-                    columns: 5
-                    columnSpacing: 24
-                    rowSpacing: 24
+                    width: Math.min(parent.width, 760)
+                    spacing: 24
+
+                    Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: qsTr("My Video Downloader")
+                        color: Theme.text
+                        font.pixelSize: Theme.h0
+                        font.weight: Font.Medium
+                    }
+
+                    GridLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        columns: 5
+                        columnSpacing: 24
+                        rowSpacing: 16
                     Repeater {
                         model: [
                             { name: qsTr("YouTube"), url: "https://www.youtube.com" },
@@ -90,6 +116,7 @@ Item {
                             onClicked: currentUrl = modelData.url
                         }
                     }
+                }
                 }
             }
 

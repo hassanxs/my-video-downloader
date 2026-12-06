@@ -14,13 +14,22 @@ Button {
     icon.height: 18
     icon.color: root.enabled ? Theme.text : Theme.textDisabled
 
+    function iconSource(name) {
+        const base = "qrc:/qt/qml/MyVideoDownloader/resources/icons/"
+        const known = ["preferences", "control-panel", "filter", "sort", "more",
+                       "home", "back", "forward", "refresh", "browser", "folder", "file"]
+        if (known.indexOf(name) >= 0)
+            return base + name + ".svg"
+        return ""
+    }
+
     contentItem: RowLayout {
         spacing: 6
         Image {
-            source: root.icon.source
+            source: root.iconSource(root.icon.name)
             width: 18
             height: 18
-            visible: root.icon.source.length > 0
+            visible: root.iconSource(root.icon.name).length > 0
         }
         Label {
             text: root.text

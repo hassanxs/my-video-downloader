@@ -118,6 +118,19 @@ qt_add_qml_module(my-video-downloader
         qml/views/SubscriptionsView.qml
     RESOURCES
         resources/icons/app-icon.svg
+        resources/icons/preferences.svg
+        resources/icons/control-panel.svg
+        resources/icons/filter.svg
+        resources/icons/sort.svg
+        resources/icons/more.svg
+        resources/icons/home.svg
+        resources/icons/back.svg
+        resources/icons/forward.svg
+        resources/icons/refresh.svg
+        resources/icons/browser.svg
+        resources/icons/browser-white.svg
+        resources/icons/folder.svg
+        resources/icons/file.svg
         i18n/i18n.qrc
 )
 

@@ -42,6 +42,7 @@ public:
     void setSortMode(int mode);
 
     Q_INVOKABLE QString idAt(int row) const;
+    Q_INVOKABLE int count() const { return rowCount(); }
 
 signals:
     void filterTextChanged();
