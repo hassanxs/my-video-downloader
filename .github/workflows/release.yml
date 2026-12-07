@@ -117,7 +117,7 @@ jobs:
 
           # Portable AppImage: install tree into an AppDir, then bundle Qt.
           rm -rf AppDir
-          cmake --install build --prefix /usr --DESTDIR "$PWD/AppDir"
+          cmake --install build --prefix "$PWD/AppDir/usr"
           wget -q -O linuxdeployqt \
             https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage
           wget -q -O appimagetool \
