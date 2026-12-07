@@ -13,12 +13,12 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64, generator: Ninja, genargs: "", cmakeopts: "" }
-          - { name: macOS,       os: macos-15-arm64, qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=${MVD_AGL_LIB}", macarch: arm64 }
           - { name: macOS-Intel, os: macos-15,      qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=${MVD_AGL_LIB}", macarch: x86_64 }
           - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: linux_gcc_64,      generator: Ninja, genargs: "", cmakeopts: "" }
 
