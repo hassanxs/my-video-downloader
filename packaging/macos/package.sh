@@ -17,7 +17,12 @@ QT_DIR="${QT_DIR:-$ROOT/../Qt}"
 APP_NAME="My Video Downloader"
 DMG_NAME="My-Video-Downloader-${PROJECT_VERSION:-0.1.0}-macos.dmg"
 
-cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -G Ninja
+AGLOPT=()
+if [[ -n "${MVD_AGL_LIB:-}" && -f "${MVD_AGL_LIB}" ]]; then
+  AGLOPT=(-DWrapOpenGL_AGL="${MVD_AGL_LIB}")
+fi
+
+cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -G Ninja "${AGLOPT[@]}"
 cmake --build "$BUILD"
 
 APP="$BUILD/my-video-downloader.app"
