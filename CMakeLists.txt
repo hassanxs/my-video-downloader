@@ -89,6 +89,11 @@ set(MVD_SOURCES
     src/AppActions.cpp
 )
 
+if(WIN32)
+    configure_file(src/app-icon.rc.in "${CMAKE_BINARY_DIR}/app-icon.rc" @ONLY)
+    list(APPEND MVD_SOURCES "${CMAKE_BINARY_DIR}/app-icon.rc")
+endif()
+
 qt_add_executable(my-video-downloader ${MVD_SOURCES})
 
 set_source_files_properties(qml/Theme/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -186,6 +191,18 @@ if(WIN32)
             DEPENDS my-video-downloader
             COMMENT "windeployqt: deploy Qt runtime next to the executable"
             VERBATIM)
+
+        # Staged deployment consumed by CPack (the MSI must bundle the runtime).
+        add_custom_target(deploy-stage
+            COMMAND "${WINDEPLOYQT_EXECUTABLE}" ${WINDEPLOYQT_FLAGS}
+                    --dir "${CMAKE_BINARY_DIR}/deploy"
+                    "$<TARGET_FILE:my-video-downloader>"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    "$<TARGET_FILE:my-video-downloader>"
+                    "${CMAKE_BINARY_DIR}/deploy/"
+            DEPENDS my-video-downloader
+            COMMENT "windeployqt: stage Qt runtime for packaging"
+            VERBATIM)
     endif()
 endif()
 
@@ -199,6 +216,11 @@ install(TARGETS my-video-downloader
     BUNDLE DESTINATION .
     RUNTIME DESTINATION bin
 )
+
+if(WIN32)
+    # Qt runtime staged by windeployqt (deploy-stage target) is part of the MSI.
+    install(DIRECTORY "${CMAKE_BINARY_DIR}/deploy/" DESTINATION bin OPTIONAL)
+endif()
 
 set(APP_ID "hassanxs.myvideodownloader")
 
@@ -234,7 +256,9 @@ set(CPACK_PACKAGE_CONTACT "hassanxs")
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
 
 if(WIN32)
-    set(CPACK_GENERATOR "WIX;ZIP")
+    # MSI is built by packaging/windows/build-msi.ps1 (WiX) for proper
+    # shortcuts; ZIP comes from CPack as a portable fallback.
+    set(CPACK_GENERATOR "ZIP")
     # Fixed GUIDs so upgrades replace earlier versions cleanly.
     set(CPACK_WIX_PRODUCT_GUID "7C1E2F40-1B2A-4C3D-9E5F-6A7B8C9D0E11")
     set(CPACK_WIX_UPGRADE_GUID "1F2E3D4C-5B6A-4788-99A0-B1C2D3E4F506")

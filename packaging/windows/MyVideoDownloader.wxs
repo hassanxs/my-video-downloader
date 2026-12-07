@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="My Video Downloader"
+           Language="1033"
+           Version="$(var.Version)"
+           Manufacturer="hassanxs"
+           UpgradeCode="7C1E2F40-1B2A-4C3D-9E5F-6A7B8C9D0E11">
+
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"
+             Description="My Video Downloader $(var.Version)" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of My Video Downloader is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/hassanxs/my-video-downloader" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/hassanxs/my-video-downloader" />
+
+    <Feature Id="MainFeature" Title="My Video Downloader" Level="1">
+      <ComponentGroupRef Id="BinFiles" />
+      <Component Id="AppShortcut" Directory="ApplicationProgramsFolder" Guid="1F2E3D4C-5B6A-4788-99A0-B1C2D3E4F506">
+        <Shortcut Id="AppStartMenuShortcut"
+                  Name="My Video Downloader"
+                  Target="[INSTALLFOLDER]my-video-downloader.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico"
+                  Description="My Video Downloader" />
+        <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\hassanxs\MyVideoDownloader"
+                       Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="2A3B4C5D-6E7F-4800-A1B2-C3D4E5F60718">
+        <Shortcut Id="AppDesktopShortcut"
+                  Name="My Video Downloader"
+                  Target="[INSTALLFOLDER]my-video-downloader.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico"
+                  Description="My Video Downloader" />
+        <Condition>INSTALLDESKTOPSHORTCUT</Condition>
+        <RegistryValue Root="HKCU" Key="Software\hassanxs\MyVideoDownloader"
+                       Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </Feature>
+
+    <Property Id="INSTALLDESKTOPSHORTCUT" Value="1" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="ManufacturerFolder" Name="hassanxs">
+          <Directory Id="INSTALLFOLDER" Name="My Video Downloader" />
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="My Video Downloader" />
+      </Directory>
+      <Directory Id="DesktopFolder" Name="DesktopFolder" />
+    </Directory>
+  </Product>
+</Wix>

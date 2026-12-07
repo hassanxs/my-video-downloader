@@ -78,6 +78,7 @@ jobs:
         env:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
           WINDOWS_CERTIFICATE_PWD: ${{ secrets.WINDOWS_CERTIFICATE_PWD }}
+          PROJECT_VERSION: ${{ github.ref_name }}
         run: ./packaging/windows/build-msi.ps1 -BuildDir build
 
       # --- macOS: sign + notarize + DMG --------------------------------------
