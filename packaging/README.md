@@ -61,6 +61,11 @@ DMG. Entitlements disable the sandbox (network + file access are needed).
 
 ## Linux
 
+DEB/RPM/TGZ are small by design: they depend on the distribution's Qt 6.8
+packages (declared in `CPACK_DEBIAN_PACKAGE_DEPENDS` /
+`CPACK_RPM_PACKAGE_REQUIRES`) and contain only the app + desktop/icon files.
+The **AppImage** is the self-contained option and bundles the whole Qt runtime.
+
 ### DEB / RPM / TGZ (CPack)
 
 ```bash
@@ -69,6 +74,8 @@ cmake --build build --target package
 ```
 
 ### AppImage
+
+CI builds it with `linuxdeployqt`; locally:
 
 ```bash
 sudo apt install binutils curl   # linuxdeployqt/appimagetool downloaded separately

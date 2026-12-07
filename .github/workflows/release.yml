@@ -106,13 +106,41 @@ jobs:
           PROJECT_VERSION: ${{ github.ref_name }}
         run: bash ./packaging/macos/package.sh
 
-      # --- Linux: DEB / RPM / TGZ via CPack ----------------------------------
+      # --- Linux: DEB / RPM / TGZ + bundled AppImage -----------------------
       - name: Package (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
+          set -e
           cmake --build build --target package
           mv build/*.deb build/*.rpm build/*.tar.gz . 2>/dev/null || true
+
+          # Portable AppImage: install tree into an AppDir, then bundle Qt.
+          rm -rf AppDir
+          cmake --install build --prefix /usr --DESTDIR "$PWD/AppDir"
+          wget -q -O linuxdeployqt \
+            https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage
+          wget -q -O appimagetool \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x linuxdeployqt appimagetool
+          export APPIMAGE_EXTRACT_AND_RUN=1   # runners lack FUSE
+          ./linuxdeployqt AppDir/usr/share/applications/hassanxs.myvideodownloader.desktop \
+            -appimage -qmlimport="$PWD/qml" -no-translations -unsupported-allow-new-glibc || true
+          mv ./*.AppImage build/ 2>/dev/null || true
+
+      - name: Verify DEB installs and launches
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y ./*.deb
+          set +e
+          QT_QPA_PLATFORM=offscreen timeout 10 my-video-downloader
+          code=$?
+          set -e
+          if [ $code -ne 124 ]; then echo "app exited unexpectedly ($code)"; exit $code; fi
+          echo "DEB OK: installed and launched"
 
       - uses: actions/upload-artifact@v4
         with:
