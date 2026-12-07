@@ -102,6 +102,7 @@ jobs:
           MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
           MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
           MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          PROJECT_VERSION: ${{ github.ref_name }}
         run: bash ./packaging/macos/package.sh
 
       # --- Linux: DEB / RPM / TGZ via CPack ----------------------------------
@@ -116,13 +117,12 @@ jobs:
         with:
           name: package-${{ matrix.name }}
           path: |
-            *.msi
-            *.zip
             *.dmg
             *.deb
             *.rpm
             *.tar.gz
-            build/_CPack_Packages/**/*
+            build/*.msi
+            build/*.zip
             build/*.AppImage
           if-no-files-found: warn
 

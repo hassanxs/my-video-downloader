@@ -15,7 +15,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BUILD="$ROOT/build-release"
 QT_DIR="${QT_DIR:-$ROOT/../Qt}"
 APP_NAME="My Video Downloader"
-DMG_NAME="My-Video-Downloader-${PROJECT_VERSION:-0.1.0}-macos.dmg"
+VER="${PROJECT_VERSION#v}"
+DMG_NAME="My-Video-Downloader-${VER:-0.2.0}-macos.dmg"
 
 AGLOPT=()
 if [[ -n "${MVD_AGL_LIB:-}" && -f "${MVD_AGL_LIB}" ]]; then
