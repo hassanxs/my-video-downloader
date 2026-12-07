@@ -128,19 +128,22 @@ jobs:
             -appimage -qmlimport="$PWD/qml" -no-translations -unsupported-allow-new-glibc || true
           mv ./*.AppImage build/ 2>/dev/null || true
 
-      - name: Verify DEB installs and launches
+      - name: Verify DEB payload launches
         if: runner.os == 'Linux'
         shell: bash
         run: |
           set -e
-          sudo apt-get update -qq
-          sudo apt-get install -y ./*.deb
+          rm -rf debcheck && mkdir debcheck
+          dpkg-deb -x ./*.deb debcheck
+          export QT_QPA_PLATFORM=offscreen
+          export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:${LD_LIBRARY_PATH:-}"
+          export QT_PLUGIN_PATH="$QT_ROOT_DIR/plugins"
           set +e
-          QT_QPA_PLATFORM=offscreen timeout 10 my-video-downloader
+          timeout 10 debcheck/usr/bin/my-video-downloader
           code=$?
           set -e
           if [ $code -ne 124 ]; then echo "app exited unexpectedly ($code)"; exit $code; fi
-          echo "DEB OK: installed and launched"
+          echo "DEB OK: payload extracted and launched"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -275,8 +275,14 @@ else()
     set(CPACK_GENERATOR "DEB;RPM;TGZ")
     set(CPACK_DEBIAN_PACKAGE_MAINTAINER "hassanxs")
     set(CPACK_DEBIAN_PACKAGE_SECTION "net")
+    # Qt6 runtime package names differ across releases (the "t64" ABI suffix).
+    # The AppImage is the dependency-free option when these don't resolve.
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "libqt6core6, libqt6gui6, libqt6qml6, libqt6quick6, libqt6webengine6, libqt6sql6-sqlite, ffmpeg")
+        "libqt6core6 | libqt6core6t64, libqt6gui6 | libqt6gui6t64, "
+        "libqt6qml6 | libqt6qml6t64, libqt6quick6 | libqt6quick6t64, "
+        "libqt6network6 | libqt6network6t64, libqt6sql6-sqlite, "
+        "libqt6webengine6 | libqt6webenginecore6t64 | libqt6webenginequick6t64, "
+        "ffmpeg")
     set(CPACK_RPM_PACKAGE_LICENSE "MIT")
     set(CPACK_RPM_PACKAGE_GROUP "Applications/Multimedia")
     set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtbase >= 6.8, qt6-qtdeclarative >= 6.8, qt6-qtwebengine >= 6.8, ffmpeg")
