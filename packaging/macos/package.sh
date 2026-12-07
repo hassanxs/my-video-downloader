@@ -33,9 +33,13 @@ if [[ -z "$MACDEPLOYQT" ]]; then
 fi
 "$MACDEPLOYQT" "$APP" -always-overwrite
 
-IDENTITY="${MACOS_SIGN_IDENTITY:-Developer ID Application}"
-codesign --force --deep --options runtime --entitlements "$ROOT/packaging/macos/entitlements.plist" \
-  --sign "$IDENTITY" "$APP"
+IDENTITY="${MACOS_SIGN_IDENTITY:-}"
+if [[ -n "$IDENTITY" ]]; then
+  codesign --force --deep --options runtime --entitlements "$ROOT/packaging/macos/entitlements.plist" \
+    --sign "$IDENTITY" "$APP"
+else
+  echo "No signing identity configured — skipping codesign."
+fi
 
 TMP_DMG="$(mktemp -d)/tmp.dmg"
 hdiutil create -volname "$APP_NAME" -srcfolder "$APP" -ov -format UDRW "$TMP_DMG"
