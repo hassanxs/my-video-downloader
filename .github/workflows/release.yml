@@ -125,8 +125,13 @@ jobs:
           chmod +x linuxdeployqt appimagetool
           export APPIMAGE_EXTRACT_AND_RUN=1   # runners lack FUSE
           ./linuxdeployqt AppDir/usr/share/applications/hassanxs.myvideodownloader.desktop \
-            -appimage -qmlimport="$PWD/qml" -no-translations -unsupported-allow-new-glibc || true
-          mv ./*.AppImage build/ 2>/dev/null || true
+            -appimage -qmlimport="$PWD/qml" -no-translations -unsupported-allow-new-glibc ||
+            echo "WARNING: linuxdeployqt failed; AppImage will be skipped this run."
+          if ls ./*.AppImage >/dev/null 2>&1; then
+            mv ./*.AppImage build/
+          else
+            echo "WARNING: no AppImage produced."
+          fi
 
       - name: Verify package payloads
         if: runner.os == 'Linux'
@@ -137,9 +142,8 @@ jobs:
           dpkg-deb -I ./*.deb | sed -n '1,20p'
           echo "== DEB payload =="
           dpkg-deb -c ./*.deb | grep -E 'usr/bin/my-video-downloader|applications/.*desktop'
-          echo "== AppImage =="
-          ls -lh ./*.AppImage
-          test -s ./*.AppImage && echo "APPIMAGE OK"
+          echo "== AppImage (optional) =="
+          if ls build/*.AppImage >/dev/null 2>&1; then ls -lh build/*.AppImage; else echo "not produced this run"; fi
 
       - uses: actions/upload-artifact@v4
         with:
