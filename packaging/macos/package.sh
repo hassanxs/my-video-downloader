@@ -16,7 +16,8 @@ BUILD="$ROOT/build-release"
 QT_DIR="${QT_DIR:-$ROOT/../Qt}"
 APP_NAME="My Video Downloader"
 VER="${PROJECT_VERSION#v}"
-DMG_NAME="My-Video-Downloader-${VER:-0.2.0}-macos.dmg"
+ARCH="${MACOS_ARCH:-$(uname -m)}"
+DMG_NAME="My-Video-Downloader-${VER:-0.2.0}-macos-${ARCH}.dmg"
 
 AGLOPT=()
 if [[ -n "${MVD_AGL_LIB:-}" && -f "${MVD_AGL_LIB}" ]]; then

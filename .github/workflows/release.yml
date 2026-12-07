@@ -18,7 +18,8 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-latest, qt-host: windows, qt-target: desktop, arch: win64_msvc2022_64, generator: Ninja, genargs: "", cmakeopts: "" }
-          - { name: macOS,   os: macos-latest,   qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=${MVD_AGL_LIB}" }
+          - { name: macOS,       os: macos-15-arm64, qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=${MVD_AGL_LIB}", macarch: arm64 }
+          - { name: macOS-Intel, os: macos-15,      qt-host: mac,     qt-target: desktop, arch: clang_64,          generator: Ninja, genargs: "", cmakeopts: "-DWrapOpenGL_AGL=${MVD_AGL_LIB}", macarch: x86_64 }
           - { name: Linux,   os: ubuntu-latest,  qt-host: linux,   qt-target: desktop, arch: linux_gcc_64,      generator: Ninja, genargs: "", cmakeopts: "" }
 
     steps:
@@ -104,6 +105,7 @@ jobs:
           MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
           MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
           PROJECT_VERSION: ${{ github.ref_name }}
+          MACOS_ARCH: ${{ matrix.macarch }}
         run: bash ./packaging/macos/package.sh
 
       # --- Linux: DEB / RPM / TGZ + bundled AppImage -----------------------
